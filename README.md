@@ -28,3 +28,7 @@ Build with Java 17: `./gradlew :core:jvmTest :app:assembleDebug`.
 To change a rating, edit `known-risks.json` and its `date`. Every entry needs a public source, and the tests check the whole list. A change on `main` reaches the app when somebody presses "Update list".
 
 The Archivo font is under the SIL Open Font License (`licenses/`). The certificates in the attestation tests are from Google's [keyattestation](https://github.com/android/keyattestation) (Apache 2.0, `licenses/`).
+
+## Licence
+
+Prybar is free software under the [GNU GPL v3.0](LICENSE). You can use, change and share it, and versions you share must stay open source too.
