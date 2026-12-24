@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ink">#130805</color>
-    <color name="page">#111316</color>
+    <color name="steel">#22262A</color>
+    <color name="page">#101214</color>
     <style name="Prybar" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/page</item>
     </style>

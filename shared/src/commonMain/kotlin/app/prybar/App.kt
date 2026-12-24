@@ -2,26 +2,48 @@ package app.prybar
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.prybar.core.*
 import app.prybar.resources.Res
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -44,12 +66,16 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
     var updateNote by remember { mutableStateOf<String?>(null) }
     val path = remember { mutableStateListOf<Screen>(Screen.Home) }
     var goingBack by remember { mutableStateOf(false) }
-    val stage = remember { Stage() }
+    val calm = LocalCalm.current
+    val touch = LocalHapticFeedback.current
+    val film = remember { Film() }
+    val lock = remember { Lock(scope, calm, touch) }
+    val stage = remember { Stage(lock) }
     // Remembers how far each screen was scrolled, until the next check.
     val places = rememberSaveableStateHolder()
     var checks by remember { mutableIntStateOf(0) }
-    // The last rating, so a check after a fix shows the gap closing.
-    var last by remember { mutableStateOf<Pair<Rating, Rating>?>(null) }
+    // The rating plays as a short scene, once for each check.
+    var seen by remember { mutableStateOf(false) }
     // The phone's details and the answers live here, in memory, and are gone when the app closes.
     var read by remember { mutableStateOf<Facts?>(null) }
     var answers by remember { mutableStateOf<Facts?>(null) }
@@ -58,6 +84,7 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
         val builtIn = Lists.parse(Res.readBytes("files/known-risks.json").decodeToString())
         list = Lists.newest(builtIn, Lists.parseOrNull(phone.savedList()))
     }
+    LaunchedEffect(Unit) { film.load() }
     val risks = list ?: return@PrybarLook Box(Modifier.fillMaxSize().background(Page))
     val old = Lists.isOld(risks, Clock.System.todayIn(TimeZone.currentSystemDefault()))
     val rater = remember(risks) { Rater(risks) }
@@ -66,14 +93,14 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
     fun open(screen: Screen) { goingBack = false; path.add(screen) }
     fun check() {
         while (path.size > 1) path.removeAt(path.lastIndex)
-        answers?.let { a -> rater.rate(a, old).let { last = it.off to it.locked } }
         read = null
         answers = null
         checks++
+        seen = false
         open(Screen.Read)
         scope.launch {
-            // Lets the lock close and the light pass once, so the screen doesn't just flash by.
-            val pause = launch { if (!phone.calm) delay(900) }
+            // Lets the lock shut and the lamp go round it, so the screen doesn't just flash by.
+            val pause = launch { if (!calm) delay(1400) }
             val facts = phone.read(risks.grapheneosKeys)
             pause.join()
             read = facts
@@ -131,37 +158,33 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
 
     // Each screen keeps the facts it opened with, so it stays the same while it fades out.
     @Composable
-    fun Screens(screen: Screen, showing: Boolean, askWindow: Float, fixWindow: Float) = when (screen) {
-        Screen.Home -> Page(null, top = {
+    fun Screens(screen: Screen, showing: Boolean, window: Dp, narrow: Boolean) = when (screen) {
+        Screen.Home -> Page(null, Foot("Check this phone", true, ::check), top = {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Say("Prybar", Modifier.alignByBaseline(), 20.sp, 650)
                 Dim("by Kite", Modifier.alignByBaseline(), 16.sp)
             }
-        }, window = 230.dp, low = true, showing = showing, buttons = {
-            MainButton("Check this phone", onClick = ::check)
-        }) {
+        }, window = window, showing = showing, below = { updateList() }) {
             Title(
                 "How hard is this phone to force open?",
-                Modifier.onGloballyPositioned { if (showing) stage.wordsAt = it.positionInRoot().y + stage.scroll() }.padding(bottom = 12.dp), 38.sp,
+                Modifier.onGloballyPositioned { if (showing) stage.wordsAt = it.positionInRoot().y + stage.scroll() }.padding(bottom = 12.dp), if (narrow) 37.sp else 40.sp,
             )
-            Dim("Nothing leaves this phone. No account, no\u00A0tracking.", Modifier.padding(bottom = 14.dp), 17.sp)
-            updateList()
+            Dim("Nothing leaves this phone. No account, no\u00A0tracking.", size = 17.sp)
         }
 
         Screen.Read -> {
             val facts = read
-            Page(::back, window = askWindow.dp, showing = showing, buttons = {
-                MainButton("Continue", enabled = facts != null) { open(Screen.Ask(0)) }
-            }) {
-                Title(if (facts == null) "Reading this phone…" else "What Prybar read", Modifier.padding(bottom = 18.dp))
+            Page(::back, Foot("Continue", facts != null) { if (path.last() == Screen.Read) open(Screen.Ask(0)) }, window = window, showing = showing) {
+                Title(if (facts == null) "Reading this phone…" else "What Prybar read", Modifier.padding(bottom = 8.dp))
                 if (facts != null) {
-                    Plate(Modifier.arrive(0, 150)) {
-                        rowsFor(facts, rater.nameOf(facts), rater.groupOf(facts) != null).forEachIndexed { i, (name, value) ->
-                            if (i > 0) Line()
-                            Fact(name, value, Modifier.arrive(i, 250))
+                    val rows = rowsFor(facts, rater.nameOf(facts), rater.groupOf(facts) != null)
+                    rows.forEachIndexed { i, (name, value) ->
+                        Column(Modifier.arrive(i, 80)) {
+                            Fact(name, value)
+                            Line(0.dp)
                         }
                     }
-                    Dim("This is everything. Prybar can't see your photos, messages or passcode.", Modifier.arrive(6, 300).padding(top = 16.dp))
+                    Dim("This is everything. Prybar can't see your photos, messages or passcode.", Modifier.arrive(rows.size, 80).padding(top = 16.dp))
                 }
             }
         }
@@ -170,75 +193,123 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
             val asked = remember { questionsFor(read!!) }
             val question = remember { asked[screen.number](answers!!) }
             var chosen by remember { mutableStateOf<Int?>(null) }
-            Page(::back, window = askWindow.dp, showing = showing, buttons = {
-                MainButton(if (screen.number == asked.lastIndex) "See my rating" else "Next", enabled = chosen != null) {
-                    if (!showing) return@MainButton
+            val end = screen.number == asked.lastIndex
+            Page(::back, Foot(if (end) "See my rating" else "Next", chosen != null) {
+                if (path.last() == screen) {
                     answers = question.options[chosen!!].second
-                    if (screen.number == asked.lastIndex) {
+                    if (end) {
                         updateNote = null
+                        seen = false
                         while (path.size > 1) path.removeAt(path.lastIndex)
                         open(Screen.Rated)
                     } else open(Screen.Ask(screen.number + 1))
                 }
-            }) {
-                Dim("Question ${screen.number + 1} of ${asked.size}", size = 17.sp)
-                Title(question.title, Modifier.padding(top = 6.dp, bottom = 22.dp))
-                question.options.forEachIndexed { i, (label, _) -> Option(label, exampleOf(label), chosen == i, Modifier.arrive(i, 120)) { if (chosen != i) stage.glints++; chosen = i } }
-                Dim(question.hint, Modifier.arrive(question.options.size, 120).padding(top = 6.dp))
+            }, window = window, showing = showing) {
+                Progress(screen.number, asked.size)
+                Title(question.title, Modifier.padding(top = 16.dp, bottom = 20.dp))
+                Column(Modifier.selectableGroup()) {
+                    question.options.forEachIndexed { i, (label, _) ->
+                        Option(label, chosen == i, Modifier.arrive(i, 120)) { if (chosen != i) lock.glint(); chosen = i }
+                    }
+                }
+                Dim(question.hint, Modifier.arrive(question.options.size, 120).padding(top = 2.dp))
             }
         }
 
         Screen.Rated -> {
             val facts = remember { answers!! }
             val r = rater.rate(facts, old)
-            val before = remember { last }
-            Page(::back, top = {
+            val ratings = listOf("Switched off" to r.off, "Locked" to r.locked)
+            var skipped by remember { mutableStateOf(false) }
+            var caption by remember { mutableStateOf<String?>(null) }
+            var picked by remember { mutableIntStateOf(if (seen) 1 else -1) }
+            var landed by remember { mutableIntStateOf(if (seen) 2 else 0) }
+            val acting = remember { mutableStateOf<Job?>(null) }
+            // The lock acts out the first rating, then the second, and then the rest of the page comes in. A tap skips to the end.
+            LaunchedEffect(showing, skipped, r.off, r.locked) {
+                if (!showing) { stage.skip = null; return@LaunchedEffect }
+                if (!seen && !skipped && !calm) {
+                    stage.skip = { skipped = true }
+                    lock.openTo(0f, 1f, 400f)
+                    lock.show()
+                    delay(420)
+                    ratings.forEachIndexed { i, (label, rating) ->
+                        caption = label
+                        picked = i
+                        // Eases back a little, so the same rating twice still moves twice.
+                        if (i == 1 && r.off == r.locked && rating.openness > 0f) lock.openTo(rating.openness - .1f, 1f, 160f)
+                        delay(380)
+                        lock.act(rating)
+                        landed = i + 1
+                        delay(if (i == 0) 640 else 520)
+                    }
+                } else {
+                    lock.openTo(r.locked.openness, .9f, if (skipped) 200f else 90f)
+                    lock.show(r.locked)
+                }
+                stage.skip = null
+                caption = null
+                picked = 1
+                landed = 2
+                seen = true
+            }
+            val late by animateFloatAsState(if (seen) 1f else 0f, if (calm) tween(150) else tween(550, easing = CubicBezierEasing(.2f, .9f, .2f, 1f)))
+            val lateIn = Modifier.graphicsLayer { alpha = late; translationY = (1 - late) * 22.dp.toPx() }
+            Page(::back, Foot("Check again", true, ::check), top = {
                 Dim(
                     r.name + if (facts.platform == Platform.IOS) ", iOS ${facts.os}" else if (facts.system == SystemState.GRAPHENEOS) ", GrapheneOS" else ", Android ${facts.os}",
                     Modifier.weight(1f).wrapContentWidth(Alignment.CenterHorizontally), 16.sp,
                 )
-            }, showing = showing, buttons = { MainButton("Check again", onClick = ::check) }) {
-                // One sentence to a line.
-                Title(r.headline.replace(". ", ".\n"), Modifier.padding(top = 6.dp, bottom = 20.dp), 36.sp)
-                RatingCard(r.off, "Switched off", before?.first, 420)
-                Spacer(Modifier.height(10.dp))
-                RatingCard(r.locked, "Locked", before?.second, 900)
-                if (!r.onList) Say("Prybar has no public facts about this model yet, so it won't guess. The tips below still help.", Modifier.padding(top = 20.dp))
-                Heading(when (r.fixes.size) { 0 -> "Nothing you need to fix"; 1 -> "1 thing to improve"; else -> "${r.fixes.size} things to improve" })
-                if (r.fixes.isNotEmpty()) Links(r.fixes.map { fix -> helpFor(fix, facts).title to { open(Screen.HowTo(fix)) } })
-                if (r.extras.isNotEmpty()) {
-                    Heading("Extra protection")
-                    Links(r.extras.map { fix -> helpFor(fix, facts).title to { open(Screen.HowTo(fix)) } })
+            }, window = window, showing = showing) {
+                Box(Modifier.fillMaxWidth(), Alignment.BottomStart) {
+                    // Keeps room for two lines, so the tiles don't move. One sentence to a line.
+                    Title("\n", Modifier.clearAndSetSemantics {}, heading = false)
+                    Title(r.headline.replace(". ", ".\n"), lateIn)
+                    AnimatedContent(
+                        caption, Modifier.matchParentSize().clearAndSetSemantics {}, contentAlignment = Alignment.TopCenter,
+                        transitionSpec = { (fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 5 }) togetherWith fadeOut(tween(180)) },
+                    ) { words -> Box(Modifier.fillMaxSize(), Alignment.TopCenter) { if (words != null) Title(words, heading = false) } }
                 }
-                if (r.findings.isNotEmpty()) {
-                    Spacer(Modifier.height(26.dp))
-                    Links(listOf("Why this rating, with sources" to { open(Screen.Checked) }))
+                Tiles(ratings, picked, landed) { i ->
+                    picked = i
+                    acting.value?.cancel()
+                    acting.value = scope.launch { lock.act(ratings[i].second) }
                 }
-                Dim("Companies that break into phones keep their best tools secret. Prybar only knows what's public.", Modifier.padding(top = 20.dp, bottom = 12.dp))
-                updateList()
+                Column(lateIn) {
+                    if (!r.onList) Say("Prybar has no public facts about this model yet, so it won't guess. The tips below still help.", Modifier.padding(top = 18.dp))
+                    Heading(when (r.fixes.size) { 0 -> "Nothing you need to fix"; 1 -> "1 thing to improve"; else -> "${r.fixes.size} things to improve" })
+                    r.fixes.forEach { fix -> LinkCell(helpFor(fix, facts).title) { open(Screen.HowTo(fix)) } }
+                    if (r.extras.isNotEmpty()) {
+                        Heading("Extra protection")
+                        r.extras.forEach { fix -> LinkCell(helpFor(fix, facts).title) { open(Screen.HowTo(fix)) } }
+                    }
+                    if (r.findings.isNotEmpty()) LinkRow("Why this rating, with sources", Modifier.clip(RoundedCornerShape(20.dp)), 600) { open(Screen.Checked) }
+                    Dim("Companies that break into phones keep their best tools secret. Prybar only knows what's public.", Modifier.padding(top = 14.dp, bottom = 12.dp))
+                    updateList()
+                }
             }
         }
 
         is Screen.HowTo -> {
             val help = remember { helpFor(screen.fix, answers!!) }
             val again = help.button == "Done, check again"
-            Page(::back, window = fixWindow.dp, showing = showing, buttons = { MainButton(help.button) { if (again) check() else back() } }) {
-                Title(help.title, Modifier.padding(bottom = 10.dp), 36.sp)
-                Say(help.why, Modifier.padding(bottom = 20.dp), color = Soft)
-                Steps(help.steps, 150)
+            Page(::back, Foot(help.button, true) { if (path.last() == screen) { if (again) check() else back() } }, window = window, showing = showing) {
+                Title(help.title, Modifier.padding(bottom = 10.dp), 37.sp)
+                Say(help.why, Modifier.padding(bottom = 18.dp), color = Soft)
+                Steps(help.steps, 120)
                 help.cost?.let {
-                    Say("Good to know", Modifier.padding(top = 20.dp, bottom = 2.dp), 15.sp, 650)
-                    Dim(it)
+                    Say("Good to know", Modifier.arrive(4, 120).padding(top = 16.dp, bottom = 2.dp), 15.sp, 650)
+                    Dim(it, Modifier.arrive(4, 120))
                 }
             }
         }
 
         Screen.Checked -> {
             val facts = remember { answers!! }
-            Page(::back, showing = showing, buttons = {}) {
+            Page(::back, Foot("Back to my rating", true) { if (path.last() == Screen.Checked) back() }, window = window, showing = showing) {
                 val browser = LocalUriHandler.current
-                Title("Why this rating", Modifier.padding(top = 6.dp, bottom = 6.dp))
-                Dim("Links open in your browser.")
+                Title("Why this rating", Modifier.padding(top = 6.dp, bottom = 8.dp))
+                Dim("Links open in your browser.", Modifier.padding(bottom = 4.dp))
                 rater.rate(facts, old).findings.forEachIndexed { i, finding ->
                     Plate(Modifier.arrive(i, 120).padding(top = 14.dp)) {
                         Column(Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 14.dp)) {
@@ -258,55 +329,122 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
 
     CompositionLocalProvider(LocalStage provides stage) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Page)) {
-            val wide = minOf(maxWidth.value, 560f)
             val tall = maxHeight.value
-            // With large text the words need the room more than the lock does.
-            val roomy = LocalDensity.current.fontScale < 1.3f
-            val askWindow = if (roomy) ((tall - 640) * .5f).coerceIn(0f, 118f) else 0f
-            val fixWindow = if (roomy) ((tall - 600) * .8f).coerceIn(0f, 190f) else 60f
-            val words = with(LocalDensity.current) { stage.wordsAt.toDp().value }.let { if (it > 0) it else tall * .6f }
+            val density = LocalDensity.current
+            // The design is drawn on a 393 x 852 screen. Small screens and large text shrink the lock before the words.
+            val fit = (minOf(tall / 852, maxWidth.value / 375) * if (density.fontScale < 1.3f) 1f else .62f).coerceIn(.45f, 1.2f)
+            val bar = with(density) { WindowInsets.safeDrawing.getTop(this).toDp().value } + 48
+            val words = with(density) { stage.wordsAt.toDp().value }.let { if (it > 0) it else tall * .63f }
             val screen = path.last()
-            val weak = screen is Screen.HowTo && rater.rate(answers!!, old).let { r -> listOf(r.off, r.locked).any { it == Rating.SOME_GIVE || it == Rating.OPENS } }
+            // Questions and steps need the room more than the lock does on a short screen.
+            val less = if (tall < 740) .74f else 1f
+            // A long phone name takes two lines in large text.
+            val lower = if (density.fontScale < 1.3f) 0 else 40
+            fun poseOf(y: Int, side: Int, from: Int, to: Int, push: Boolean = false) = (if (path.last() == Screen.Rated) fit else fit * less).let { Pose(y * it, side * it, from * it, to * it, push) }
             val pose = when (screen) {
-                Screen.Home -> (words * .56f).let { y -> Pose(y, minOf(.61f * wide, .77f * y), .055f, words - 130, words - 6) }
-                Screen.Read -> Pose(20f, .8f * wide, 0f, askWindow - 40, askWindow + 170)
-                is Screen.Ask -> Pose(askWindow - 238, 1.05f * wide, .055f, askWindow - 24, askWindow + 138)
-                is Screen.HowTo -> Pose(fixWindow * .5f + 55, .7f * wide + fixWindow * .3f, if (weak) .16f else 0f, fixWindow, fixWindow + 130)
-                Screen.Rated, Screen.Checked -> Pose(-1.3f * wide, .8f * wide, 0f, 0f, 1f, shown = 0f)
+                Screen.Home -> if (density.fontScale >= 1.3f) Pose((bar + words) / 2, ((words - bar) * 1.15f).coerceIn(90f, 400f), words * .64f, words * .97f) else Pose(words * .535f, minOf(words * .92f, maxWidth.value * 1.27f, 640f), words * .64f, words * .94f)
+                Screen.Read -> poseOf(222, 372, 256, 417)
+                is Screen.Ask -> poseOf(-22, 470, 36, 198)
+                Screen.Rated -> poseOf(254 + lower, 378, 290 + lower, 426 + lower)
+                is Screen.HowTo -> poseOf(150, 760, 119, 307, push = true)
+                Screen.Checked -> null
             }
-            Backdrop(pose, screen == Screen.Home, screen == Screen.Read, read == null, stage)
+            fun windowOf(screen: Screen): Dp {
+                val start = when (screen) {
+                    Screen.Home -> return if (density.fontScale < 1.3f) (tall * .25f).dp else 60.dp
+                    Screen.Read -> 392
+                    is Screen.Ask -> 212
+                    Screen.Rated -> 400 + lower
+                    is Screen.HowTo -> 302
+                    Screen.Checked -> 0
+                }
+                return (start * (if (screen == Screen.Rated) fit else fit * less) - bar).coerceAtLeast(0f).dp
+            }
+            val rating = remember(answers, risks, old) { answers?.let { rater.rate(it, old) } }
 
-            val calm = LocalCalm.current
+            LaunchedEffect(pose) { pose?.let(lock::place) }
+            LaunchedEffect(screen, film.ready) {
+                if (!film.ready) return@LaunchedEffect
+                lock.breathe(screen == Screen.Home)
+                when (screen) {
+                    Screen.Home -> { lock.show(); lock.warm(.7f); lock.lampOff(false); lock.openTo(.47f, .8f, 40f) }
+                    Screen.Read -> { lock.show(); lock.shut(); if (read == null) lock.lampOn() }
+                    is Screen.Ask -> { lock.show(); lock.lampOff(false); lock.openTo(0f, 1f, 400f) }
+                    Screen.Rated -> { lock.warm(1f); lock.lampOff(false) }
+                    is Screen.HowTo -> { lock.warm(.8f); rating?.let { lock.show(it.locked); lock.openTo(it.locked.openness, .9f, 60f) } }
+                    Screen.Checked -> lock.hide()
+                }
+            }
+            LaunchedEffect(read != null) { if (read != null) lock.lampOff(true) }
+            val lamp = screen == Screen.Home || screen == Screen.Read || screen is Screen.Ask
+            LaunchedEffect(lamp, film.ready) { if (film.ready) film.loadLamp(lamp && !calm) }
+            val rests = when (screen) {
+                Screen.Home -> setOf(17, 18, 19, 20)
+                Screen.Rated, is Screen.HowTo -> listOfNotNull(rating?.off, rating?.locked).map { (it.openness * 40).roundToInt() }.toSet()
+                else -> setOf(0)
+            }
+            LaunchedEffect(rests, film.ready) { if (film.ready) film.sharpen(rests) }
+
+            Backdrop(film, stage, shaded = screen is Screen.Ask || screen is Screen.HowTo)
+
             AnimatedContent(
                 screen,
                 transitionSpec = {
                     val from = if (goingBack) -1 else 1
-                    val enter = fadeIn(tween(300, 110))
-                    val exit = fadeOut(tween(130))
-                    if (calm) enter togetherWith exit
-                    else (enter + slideInVertically(tween(480, 60, CubicBezierEasing(.2f, .8f, .2f, 1f))) { from * it / 14 }) togetherWith (exit + slideOutVertically(tween(200)) { -from * it / 40 })
+                    if (calm) fadeIn(tween(150)) togetherWith fadeOut(tween(150))
+                    else {
+                        val ease = CubicBezierEasing(.2f, .9f, .2f, 1f)
+                        val rise = with(density) { 24.dp.roundToPx() }
+                        val leave = with(density) { 14.dp.roundToPx() }
+                        (fadeIn(tween(500, 80, ease)) + slideInVertically(tween(500, 80, ease)) { from * rise }) togetherWith
+                            (fadeOut(tween(170, easing = EaseIn)) + slideOutVertically(tween(170, easing = EaseIn)) { -from * leave })
+                    }
                 },
             ) { shown ->
                 val key = remember { "$checks $shown" }
-                places.SaveableStateProvider(key) { Screens(shown, shown == path.last(), askWindow, fixWindow) }
+                places.SaveableStateProvider(key) { Screens(shown, shown == path.last(), windowOf(shown), maxWidth < 390.dp) }
             }
+            stage.skip?.let { skip ->
+                Box(Modifier.fillMaxSize().padding(top = bar.dp).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); skip() } })
+            }
+            FootButton(stage)
         }
     }
 }
 
+/** The two ratings. Tapping one makes the lock show it. */
 @Composable
-private fun Links(links: List<Pair<String, () -> Unit>>) = Plate {
-    links.forEachIndexed { i, (text, go) ->
-        if (i > 0) Line()
-        LinkRow(text, onClick = go)
+private fun Tiles(ratings: List<Pair<String, Rating>>, picked: Int, landed: Int, pick: (Int) -> Unit) {
+    val tile: @Composable (Int, Modifier) -> Unit = { i, modifier ->
+        val (label, rating) = ratings[i]
+        val calm = LocalCalm.current
+        val source = remember { MutableInteractionSource() }
+        val outline by animateFloatAsState(if (picked == i) 1f else 0f, if (calm) tween(150) else spring(.7f, 400f))
+        val word by animateFloatAsState(if (landed > i) 1f else 0f, if (calm) tween(150) else spring(.6f, 300f))
+        Column(
+            modifier.press(source).plate(24.dp, Tile)
+                .drawWithContent {
+                    drawContent()
+                    val line = 1.5.dp.toPx()
+                    drawRoundRect(Ink, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(24.dp.toPx() - line / 2), Stroke(line), (outline * .8f).coerceIn(0f, 1f))
+                }
+                .selectable(picked == i, source, LocalIndication.current, role = Role.Button) { pick(i) }
+                .semantics { contentDescription = "$label: ${rating.word}" }
+                .heightIn(min = 94.dp).padding(horizontal = 18.dp, vertical = 13.dp),
+            Arrangement.Center,
+        ) {
+            Dim(label, Modifier.clearAndSetSemantics {})
+            Title(
+                rating.word,
+                Modifier.clearAndSetSemantics {}.padding(top = 4.dp).graphicsLayer { alpha = word.coerceIn(0f, 1f); translationY = (1 - word) * 10.dp.toPx() },
+                28.sp, when (rating) { Rating.HOLDS -> Ink; Rating.UNSURE -> Soft; else -> Ember }, heading = false, weight = 650,
+            )
+        }
     }
-}
-
-/** What a kind of passcode looks like, shown next to the answer. */
-private fun exampleOf(answer: String) = when (answer) {
-    "4 digits" -> "••••"
-    "6 digits" -> "••••••"
-    "Longer number", "Only numbers" -> "•••••••••••"
-    "Letters and numbers" -> "k7m2xq"
-    else -> null
+    // Large text needs the full width for each word.
+    if (LocalDensity.current.fontScale < 1.3f) Row(Modifier.padding(top = 18.dp).height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
+        repeat(2) { tile(it, Modifier.weight(1f).fillMaxHeight()) }
+    } else Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(10.dp)) {
+        repeat(2) { tile(it, Modifier.fillMaxWidth()) }
+    }
 }

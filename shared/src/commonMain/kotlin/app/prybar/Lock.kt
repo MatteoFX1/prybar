@@ -2,234 +2,245 @@ package app.prybar
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.*
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.prybar.core.Rating
 import app.prybar.resources.Res
-import app.prybar.resources.lock_left
-import app.prybar.resources.lock_right
+import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.imageResource
+import kotlin.math.sin
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
-/** The two steel halves. They're drawn by art/lock.py. Everything between them is drawn live, so the lock can really move. */
-class Halves(val left: ImageBitmap, val right: ImageBitmap)
+/** How far open the lock is in each picture, out of 40. It is not a time, so the lock can stop or turn back anywhere. */
+private val OPEN = intArrayOf(0, 2, 4, 6, 8, 10, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 32, 34, 36, 38, 40)
+private const val LAMPS = 12
 
-@Composable
-fun rememberHalves(): Halves {
-    val left = imageResource(Res.drawable.lock_left)
-    val right = imageResource(Res.drawable.lock_right)
-    return remember(left, right) { Halves(left, right) }
+/** The filmed lock. art/lock.py makes the pictures. */
+class Film {
+    private val open = mutableStateMapOf<Int, ImageBitmap>()
+    private val lamp = mutableStateMapOf<Int, ImageBitmap>()
+    /** Sharper pictures of the places where the lock rests. Only the ones on screen are kept. */
+    private val sharp = mutableStateMapOf<Int, ImageBitmap>()
+    /** Enough is loaded for the lock to open on the first screen. */
+    var ready by mutableStateOf(false)
+        private set
+
+    private suspend fun picture(name: String) = withContext(Dispatchers.Default) { Res.readBytes("files/lock/$name.webp").decodeToImageBitmap() }
+    private fun two(n: Int) = n.toString().padStart(2, '0')
+
+    suspend fun load() {
+        for (n in OPEN) {
+            if (n !in open) open[n] = picture("open_${two(n)}")
+            if (n == 20) ready = true
+        }
+    }
+
+    suspend fun loadLamp(wanted: Boolean) {
+        if (!wanted) lamp.clear()
+        else for (n in 0 until LAMPS) if (n !in lamp) lamp[n] = picture("light_${two(n * 2)}")
+    }
+
+    suspend fun sharpen(wanted: Set<Int>) {
+        (sharp.keys - wanted).toList().forEach { sharp.remove(it) }
+        for (n in wanted) if (n !in sharp) sharp[n] = picture("open_${two(n)}_big")
+    }
+
+    private fun DrawScope.put(picture: ImageBitmap?, side: Float, alpha: Float) {
+        if (picture == null || alpha < .01f) return
+        val s = side / picture.width
+        withTransform({ scale(s, s, Offset.Zero) }) { drawImage(picture, alpha = alpha.coerceAtMost(1f), filterQuality = FilterQuality.Medium) }
+    }
+
+    /** Draws the picture just below [openness], then fades the next one in over it. */
+    fun DrawScope.draw(openness: Float, side: Float, lit: Float, spin: Float) {
+        val at = openness.coerceIn(0f, 1f) * 40
+        val i = OPEN.indexOfLast { it <= at }.coerceIn(0, OPEN.size - 2)
+        val low = OPEN[i]
+        val high = OPEN[i + 1]
+        val part = (at - low) / (high - low)
+        val under = sharp[low] ?: open[low] ?: open[open.keys.minByOrNull { abs(it - low) } ?: return]
+        if (part < 1f) put(under, side, 1f)
+        put(sharp[high] ?: open[high], side, part)
+        if (lit > .002f && openness < .02f) {
+            val lampAt = spin.toInt() % LAMPS
+            put(lamp[lampAt], side, lit)
+            put(lamp[(lampAt + 1) % LAMPS], side, lit * (spin % 1))
+        }
+    }
 }
 
-/** The pictures cover slightly more than the disc: 2.08 where the disc is 2 wide. */
-private const val PICTURE = 2.08f
-private val Amber = Color(0xFFFFA23C)
+val Rating.openness get() = when (this) { Rating.HOLDS, Rating.UNSURE -> 0f; Rating.SOME_GIVE -> .6f; Rating.OPENS -> 1f }
 
-/**
- * The lock. [gap] is how far the halves are apart, where 1 is the disc's radius.
- * [bolts] goes from 1, across the gap, to 0, pulled back. [sweep] moves one flash of light round the steel, from 0 to 1, over [turn] degrees.
- */
-fun DrawScope.lock(
-    halves: Halves, centre: Offset, r: Float, gap: Float,
-    bolts: Float = 1f, light: Float = 1f, sweep: Float = 0f, turn: Float = 400f,
-) {
-    val half = gap / 2 * r
-    // The wall behind, the shadow on it and the ring the lock sits in.
-    drawCircle(Brush.radialGradient(listOf(Color(0xFF30353B), Color(0x0030353B)), centre + Offset(-.7f * r, -.8f * r), 1.5f * r), 1.5f * r, centre + Offset(-.7f * r, -.8f * r))
-    val ring = (1.07f + gap / 2) * r
-    drawCircle(Brush.radialGradient(0f to Color.Black, .86f to Color.Black, 1f to Color.Transparent, center = centre, radius = ring * 1.12f), ring * 1.12f, centre, alpha = .75f)
-    drawCircle(Color(0xFF08090A), ring, centre, style = Stroke(.04f * r))
-    drawCircle(
-        Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x05FFFFFF)), centre.y - ring, centre.y + ring * .4f),
-        ring + .014f * r, centre, style = Stroke(max(1f, .006f * r)),
-    )
+/** Where the lock stands on a screen, in dp: the middle, its size, and where it fades out under the words. */
+data class Pose(val y: Float, val side: Float, val fadeFrom: Float, val fadeTo: Float, val push: Boolean = false)
 
-    if (gap > .004f) {
-        val wide = ((gap - .1f) / .6f).coerceIn(0f, 1f)
-        val glow = lerp(Ember, Amber, wide)
-        clipRect(centre.x - half - 1, centre.y - r, centre.x + half + 1, centre.y + r) {
-            drawCircle(Color(0xFF0B0A0A), .985f * r, centre)
-            val disc = Path().apply { addOval(Rect(centre, .91f * r)) }
-            clipPath(disc) {
-                drawRect(glow, Offset(centre.x - half - 1, centre.y - r), Size(2 * half + 2, 2 * r), alpha = light)
-                // Hottest in the middle.
-                drawCircle(Brush.radialGradient(listOf(Color(0x66FFD9A0), Color(0x00FFD9A0)), centre, .9f * r), .9f * r, centre, alpha = light * wide)
+/** One lock for the whole app. It glides from screen to screen, and opens and shuts as the app needs. */
+class Lock(private val scope: CoroutineScope, private val calm: Boolean, private val touch: HapticFeedback) {
+    val open = Animatable(0f)
+    val y = Animatable(0f)
+    val side = Animatable(0f)
+    val shown = Animatable(0f)
+    val warmth = Animatable(.7f)
+    val kick = Animatable(0f)
+    val lit = Animatable(0f)
+    val breath = Animatable(0f)
+    val fadeFrom = Animatable(0f)
+    val fadeTo = Animatable(1f)
+    var spin by mutableFloatStateOf(0f)
+    private var turns = .62f
+    private var placed = false
+    private var lampJob: Job? = null
+
+    private fun Animatable<Float, AnimationVector1D>.go(to: Float, damping: Float = 1f, stiffness: Float = 200f) =
+        scope.launch { if (calm) snapTo(to) else animateTo(to, spring(damping, stiffness, .0005f)) }
+
+    fun place(pose: Pose) {
+        val jump = !placed || shown.value == 0f && shown.targetValue == 0f
+        placed = true
+        val stiffness = if (pose.push) 90f else 130f
+        for ((value, to) in listOf(y to pose.y, side to pose.side, fadeFrom to pose.fadeFrom, fadeTo to pose.fadeTo)) {
+            if (jump || calm) scope.launch { value.snapTo(to) } else value.go(to, .9f, stiffness)
+        }
+    }
+
+    fun show(rating: Rating? = null) = shown.go(if (rating == Rating.UNSURE) .38f else 1f, 1f, 120f)
+    fun hide() = shown.go(0f, 1f, 300f)
+    fun warm(to: Float) = warmth.go(to)
+    fun breathe(on: Boolean) = breath.go(if (on && !calm) 1f else 0f, 1f, 20f)
+    fun openTo(to: Float, damping: Float, stiffness: Float) = open.go(to, damping, stiffness)
+
+    /** The weight of the lock landing. */
+    fun thud(power: Float = 1f) {
+        touch.performHapticFeedback(if (power < .5f) HapticFeedbackType.SegmentTick else HapticFeedbackType.LongPress)
+        if (!calm) scope.launch { kick.snapTo(0f); kick.animateTo(0f, spring(.45f, 700f, .001f), 9f * power) }
+    }
+
+    private fun thudAfter(wait: Long, power: Float) { scope.launch { if (!calm) delay(wait); thud(power) } }
+
+    fun shut() {
+        val was = open.value > .05f
+        openTo(0f, 1f, 420f)
+        if (was) thudAfter(230, 1f)
+    }
+
+    /** Acts out a rating. Comes back when its word should appear. This is a picture of the result, never an attempt to break in. */
+    suspend fun act(rating: Rating) {
+        show(rating)
+        when (rating) {
+            Rating.UNSURE -> { openTo(0f, 1f, 300f); delay(300) }
+            Rating.HOLDS -> if (open.value > .1f) { shut(); delay(420) } else {
+                openTo(.2f, 1f, 170f)
+                delay(330)
+                openTo(0f, .9f, 900f)
+                thudAfter(110, .8f)
+                delay(190)
             }
-            if (bolts > .01f) for (z in floatArrayOf(-.58f, -.29f, .29f, .58f)) {
-                val top = centre.y + (z - .042f) * r
-                val length = 2 * half * bolts
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to Color(0xFF1B1311), .3f to Color(0xFF4A3B34), .62f to Color(0xFF3A2D28),
-                        .74f to Color(0xFFF2ECE6), .84f to Color(0xFF6B5A50), 1f to Color(0xFF120D0B),
-                        startY = top, endY = top + .084f * r,
-                    ),
-                    Offset(centre.x + half - length, top), Size(length, .084f * r),
-                )
+            Rating.SOME_GIVE -> { openTo(.6f, .66f, 62f); thudAfter(520, .45f); delay(620) }
+            Rating.OPENS -> { openTo(1f, .95f, 30f); thudAfter(430, 1.2f); delay(900) }
+        }
+    }
+
+    fun lampOn() {
+        lampJob?.cancel()
+        if (calm) return
+        turns = .62f
+        lampJob = scope.launch { delay(300); lit.go(1f, 1f, 60f) }
+    }
+    fun lampOff(slowly: Boolean) { lampJob?.cancel(); lit.go(0f, 1f, if (slowly) 14f else 200f) }
+
+    /** The lamp flicks round the lock when you pick an answer. */
+    fun glint() {
+        touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        if (calm) return
+        lampJob?.cancel()
+        turns = .9f
+        lampJob = scope.launch { lit.go(1f, 1f, 300f); delay(420); lit.go(0f, 1f, 30f) }
+    }
+
+    suspend fun spinLamp() {
+        while (true) {
+            snapshotFlow { lit.value > .002f }.first { it }
+            var last = withFrameNanos { it }
+            while (lit.value > .002f) {
+                val now = withFrameNanos { it }
+                spin = (spin + (now - last) / 1e9f * turns * LAMPS) % LAMPS
+                last = now
             }
         }
     }
 
-    val scale = PICTURE * r / halves.left.height
-    fun steel(picture: ImageBitmap, x: Float) = withTransform({
-        translate(x, centre.y - PICTURE / 2 * r)
-        scale(scale, scale, Offset.Zero)
-    }) { drawImage(picture, filterQuality = FilterQuality.Medium) }
-    steel(halves.left, centre.x - half - halves.left.width * scale)
-    steel(halves.right, centre.x + half)
-
-    // The light spilling over the edges onto the steel.
-    if (gap > .004f) {
-        val spread = (.42f + gap * .75f) * r
-        val strength = light * (.18f + gap * .9f).coerceAtMost(.42f)
-        withTransform({ scale(1f, min(2.1f, .86f * r / spread), centre) }) {
-            drawCircle(
-                Brush.radialGradient(0f to Ember.copy(alpha = strength), .35f to Ember.copy(alpha = strength * .45f), 1f to Ember.copy(alpha = 0f), center = centre, radius = spread),
-                spread, centre, blendMode = BlendMode.Plus,
-            )
-        }
-    }
-    if (sweep > 0f && sweep < 1f) shine(centre, r, sweep, turn)
+    /** How much orange light falls on the rest of the screen, from 0 to 1. */
+    fun spill() = if (shown.value < .3f) 0f else (warmth.value * ((open.value - .38f) / .2f).coerceIn(0f, 1f)).coerceIn(0f, 1f)
 }
 
-private fun <T> heavy(calm: Boolean): AnimationSpec<T> = if (calm) snap() else spring(dampingRatio = .82f, stiffness = 70f)
-
-/** Where the lock stands behind a screen, in dp. */
-class Pose(val y: Float, val r: Float, val gap: Float, val fadeFrom: Float, val fadeTo: Float, val shown: Float = 1f)
-
-/** What the screen in front tells the lock behind it. */
-class Stage {
+/** What the screens in front share with the lock behind them. */
+class Stage(val lock: Lock) {
     var scroll by mutableStateOf<() -> Int>({ 0 })
-    /** Goes up by one each time an answer is picked, for a glint on the steel. */
-    var glints by mutableIntStateOf(0)
     /** Where the words start on the first screen, in pixels from the top. */
     var wordsAt by mutableFloatStateOf(0f)
+    var foot by mutableStateOf<Foot?>(null)
+    /** Set while the rating is playing. Any tap calls it. */
+    var skip by mutableStateOf<(() -> Unit)?>(null)
+    var footHeight by mutableIntStateOf(0)
+    /** How far the button is lifted, to leave room for the line below it on the first screen. */
+    var footLift by mutableIntStateOf(0)
 }
-val LocalStage = staticCompositionLocalOf { Stage() }
+val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
 
-/** One lock stands behind every screen. It moves, opens and closes as you go from screen to screen. */
 @Composable
-fun Backdrop(pose: Pose, breathing: Boolean, reading: Boolean, busy: Boolean, stage: Stage) {
-    val calm = LocalCalm.current
-    val halves = rememberHalves()
-    var awake by remember { mutableStateOf(calm) }
-    LaunchedEffect(Unit) { delay(350); awake = true }
-
-    val y by animateFloatAsState(pose.y, heavy(calm))
-    val r by animateFloatAsState(pose.r, heavy(calm))
-    val gap by animateFloatAsState(if (awake) pose.gap else 0f, if (calm) snap() else spring(.55f, 110f))
-    val from by animateFloatAsState(pose.fadeFrom, heavy(calm))
-    val to by animateFloatAsState(pose.fadeTo, heavy(calm))
-    val shown by animateFloatAsState(pose.shown, if (calm) snap() else tween(350))
-    val sweep = remember { Animatable(0f) }
-    var turn by remember { mutableFloatStateOf(400f) }
-    val stillBusy by rememberUpdatedState(busy)
-    LaunchedEffect(reading) {
-        sweep.snapTo(0f)
-        if (!reading || calm) return@LaunchedEffect
-        turn = 400f
-        delay(100)
-        do { sweep.snapTo(0f); sweep.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) } while (stillBusy)
-    }
-    LaunchedEffect(stage.glints) {
-        if (stage.glints == 0 || calm) return@LaunchedEffect
-        turn = 150f
-        sweep.snapTo(0f)
-        sweep.animateTo(1f, tween(650))
-    }
-    // A slow pulse in the light, only while the first screen is showing.
-    val pulse = if (breathing && !calm) rememberInfiniteTransition().animateFloat(1f, .62f, infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse)) else null
+fun Backdrop(film: Film, stage: Stage, shaded: Boolean) {
+    val lock = stage.lock
+    LaunchedEffect(Unit) { lock.spinLamp() }
+    // Only runs while the lock is breathing.
+    val breathing by remember { derivedStateOf { lock.breath.value > 0f } }
+    val wave = if (breathing) rememberInfiniteTransition().animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(4190, easing = LinearEasing))) else null
+    val shade by animateFloatAsState(if (shaded) 1f else 0f, tween(300))
 
     Canvas(Modifier.fillMaxSize()) {
-        if (shown <= 0f) return@Canvas
         val moved = stage.scroll().toFloat()
-        translate(top = -moved) {
-            lock(halves, Offset(size.width / 2, y.dp.toPx()), r.dp.toPx(), gap.coerceAtLeast(0f), light = pulse?.value ?: 1f, sweep = sweep.value, turn = turn)
-            val a = from.dp.toPx()
-            val b = to.dp.toPx().coerceAtLeast(a + 1)
-            drawRect(Brush.verticalGradient(listOf(Page.copy(alpha = 0f), Page), a, b), Offset(0f, a), Size(size.width, size.height + moved + size.height))
-        }
-        // Keeps the clock and the name at the top readable.
-        drawRect(Brush.verticalGradient(listOf(Page.copy(alpha = .8f), Page.copy(alpha = 0f)), 0f, 130.dp.toPx()), Offset.Zero, Size(size.width, 130.dp.toPx()))
-        if (shown < 1f) drawRect(Page, alpha = 1 - shown)
-    }
-}
-
-/** One rating: the lock starts closed, or at the [last] rating, then moves as far as the rating says. */
-@Composable
-fun RatingCard(rating: Rating, label: String, last: Rating?, wait: Int) {
-    val calm = LocalCalm.current
-    val halves = rememberHalves()
-    // Saved, so coming back from another screen doesn't play it again.
-    var open by rememberSaveable { mutableStateOf(calm) }
-    LaunchedEffect(Unit) { if (!open) { delay(wait.toLong()); open = true } }
-    val gap by animateFloatAsState(if (open) rating.gap else last?.gap ?: 0f, if (calm) snap() else if (rating == Rating.OPENS) spring(.7f, 120f) else spring(.62f, 180f))
-    val bolts by animateFloatAsState(if ((if (open) rating else last) == Rating.OPENS) 0f else 1f, if (calm) snap() else tween(260))
-    val word by animateFloatAsState(if (open) 1f else 0f, if (calm) snap() else tween(280, 140))
-    val sweep = remember { Animatable(0f) }
-    val replay = remember { !open }
-    LaunchedEffect(open) { if (open && replay && !calm && rating == Rating.HOLDS) sweep.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) }
-
-    Box(
-        Modifier.layoutWider(8.dp).heightIn(min = 172.dp).plate(28.dp, listOf(Color(0xFF17191C), Color(0xFF15171A))).clipToBounds()
-            .drawBehind {
-                val tall = 172.dp.toPx()
-                val g = gap.coerceAtLeast(0f)
-                val centre = Offset(size.width - 100.dp.toPx(), size.height / 2)
-                lock(halves, centre, tall * .75f * (1 - .3f * min(1f, g / .6f)), g, bolts, sweep = sweep.value)
-                if (rating == Rating.UNSURE) drawRect(Color(0xFF15171A), alpha = .6f)
-                drawRect(Brush.horizontalGradient(listOf(Color(0xFF15171A), Color(0x0015171A)), size.width - 262.dp.toPx(), size.width - 130.dp.toPx()))
-                rim(28.dp)
+        val alpha = lock.shown.value
+        val kick = lock.kick.value
+        val middle = Offset(size.width / 2, lock.y.value.dp.toPx() - moved + kick * 7.dp.toPx())
+        val spill = lock.spill()
+        if (spill > 0f) {
+            val r = 300.dp.toPx()
+            scale(1f, 1.1f, middle) {
+                drawCircle(Brush.radialGradient(0f to Color(0x4DFF6A1E), .55f to Color(0x1FFF5A14), 1f to Color(0x00FF5A14), center = middle, radius = r), r, middle, alpha = spill)
             }
-            .semantics(mergeDescendants = true) {},
-        Alignment.BottomStart,
-    ) {
-        Column(Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 16.dp)) {
-            Say(label, color = Soft)
-            Title(
-                rating.word, Modifier.graphicsLayer { alpha = word; translationY = (1 - word) * 10.dp.toPx() }, 31.sp,
-                color = when (rating) { Rating.HOLDS -> Ink; Rating.UNSURE -> Soft; else -> Ember }, heading = false,
-            )
         }
+        if (alpha > 0f) {
+            val side = lock.side.value.dp.toPx() * (1 - kick * .05f)
+            val open = lock.open.value + sin(wave?.value ?: 0f) * .028f * lock.breath.value
+            val corner = Offset(middle.x - side / 2, middle.y - side / 2)
+            // Fades the lock as a whole, so overlapping pictures don't show through each other.
+            val area = Rect(corner, Size(side, side))
+            if (alpha < 1f) drawContext.canvas.saveLayer(area, Paint().apply { this.alpha = alpha })
+            translate(corner.x, corner.y) { with(film) { draw(open, side, lock.lit.value, lock.spin) } }
+            if (alpha < 1f) drawContext.canvas.restore()
+        }
+        val from = lock.fadeFrom.value.dp.toPx() - moved
+        val to = maxOf(lock.fadeTo.value.dp.toPx() - moved, from + 1)
+        drawRect(Brush.verticalGradient(listOf(Page.copy(alpha = 0f), Page), from, to), Offset(0f, from), Size(size.width, (size.height - from).coerceAtLeast(0f)))
+        // Keeps the clock and the back arrow readable.
+        val top = 124.dp.toPx()
+        if (shade > 0f) drawRect(Brush.verticalGradient(listOf(Page.copy(alpha = .75f), Page.copy(alpha = 0f)), 0f, top), Offset.Zero, Size(size.width, top), alpha = shade)
+        val under = (moved / 40.dp.toPx()).coerceIn(0f, 1f)
+        if (under > 0f) drawRect(Brush.verticalGradient(0f to Page, .74f to Page, 1f to Page.copy(alpha = 0f), startY = 0f, endY = top), Offset.Zero, Size(size.width, top), alpha = under)
     }
-}
-
-/** One flash of light going round the brushed steel. */
-private fun DrawScope.shine(centre: Offset, r: Float, sweep: Float, turn: Float) {
-    val shine = Color.White.copy(alpha = .42f * (1 - abs(2 * sweep - 1)))
-    rotate((sweep - .5f) * turn - 90f, centre) {
-        drawCircle(
-            Brush.sweepGradient(0f to Color.Transparent, .36f to Color.Transparent, .5f to shine, .56f to Color.Transparent, 1f to Color.Transparent, center = centre),
-            .99f * r, centre, blendMode = BlendMode.Plus,
-        )
-    }
-}
-
-private val Rating.gap get() = when (this) { Rating.HOLDS, Rating.UNSURE -> 0f; Rating.SOME_GIVE -> .16f; Rating.OPENS -> .6f }
-
-/** Reaches past the page's side margins. */
-private fun Modifier.layoutWider(by: Dp) = layout { it, limits ->
-    val extra = by.roundToPx()
-    val placed = it.measure(limits.copy(minWidth = limits.maxWidth + 2 * extra, maxWidth = limits.maxWidth + 2 * extra))
-    layout(limits.maxWidth, placed.height) { placed.place(-extra, 0) }
 }
 
 val Rating.word get() = when (this) {
