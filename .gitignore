@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+*.jks
+*.keystore
+.kotlin/
+xcuserdata/
+*.xcarchive
+iosApp/build/
+iosApp/Prybar.xcodeproj/
+*.apk
+iosApp/Info.plist

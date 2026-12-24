@@ -1,0 +1,1001 @@
+{
+ "schema": 1,
+ "date": "2026-12-24",
+ "grapheneosKeys": [
+  "a9c30aad5ed07dbc8b0b0d2acba0285c511bdc86830ab78d49334fcfd15ad43a",
+  "304c28314919ed32bf0aaccbe20b1c4ab88f5a46b3585ee09825946c8e74ef24",
+  "56593d128a1b547b22f325ac8c032cfc14defaaf60d27d5fcf002496a8e80d14",
+  "3d107a0d540a4bc50c2f20835138d00b7e9738ad29b09c95d9a26f18e8a8aeb1",
+  "d8f879d10419eddc9fcda6280718be763f6bf12299e1f72df3ea8ad8a8eb7f80",
+  "55a2d44103e56d5ec65496399c417987ba77730e6488fc60ba058d09fc3caee3",
+  "141d7fc32af7958a416f2661b37cf6f27bfb376fb5ce616aeaa27a82c7a04f74",
+  "4e8ee8f717754052198ca6d2d3aaa232e2461b4293c0d6f297e519cc778de093",
+  "3f7415ea26f5df5b14ea6d153256071a7a1af9ce7b0970b7311cc463c7ea02c7",
+  "0508de44ee00bfb49ece32c418af1896391abde0f05b64f41bc9a2dfb589445b",
+  "af4d2c6e62be0fec54f0271b9776ff061dd8392d9f51cf6ab1551d346679e24c",
+  "55d3c2323db91bb91f20d38d015e85112d038f6b6b5738fe352c1a80dba57023",
+  "f729cab861da1b83fdfab402fc9480758f2ae78ee0b61c1f2137dd1ab7076e86",
+  "9e6a8f3e0d761a780179f93acd5721ba1ab7c8c537c7761073c0a754b0e932de",
+  "096b8bd6d44527a24ac1564b308839f67e78202185cbff9cfdcb10e63250bc5e",
+  "896db2d09d84e1d6bb747002b8a114950b946e5825772a9d48ba7eb01d118c1c",
+  "cd7479653aa88208f9f03034810ef9b7b0af8a9d41e2000e458ac403a2acb233",
+  "ee0c9dfef6f55a878538b0dbf7e78e3bc3f1a13c8c44839b095fe26dd5fe2842",
+  "94df136e6c6aa08dc26580af46f36419b5f9baf46039db076f5295b91aaff230",
+  "508d75dea10c5cbc3e7632260fc0b59f6055a8a49dd84e693b6d8899edbb01e4",
+  "bc1c0dd95664604382bb888412026422742eb333071ea0b2d19036217d49182f",
+  "3efe5392be3ac38afb894d13de639e521675e62571a8a9b3ef9fc8c44fd17fa1",
+  "08c860350a9600692d10c8512f7b8e80707757468e8fbfeea2a870c0a83d6031",
+  "439b76524d94c40652ce1bf0d8243773c634d2f99ba3160d8d02aa5e29ff925c",
+  "f0a890375d1405e62ebfd87e8d3f475f948ef031bbf9ddd516d5f600a23677e8"
+ ],
+ "groups": [
+  {
+   "id": "iphone-a11",
+   "platform": "ios",
+   "latest": "16.7.16",
+   "ended": true,
+   "models": {
+    "iPhone10,1": "iPhone 8",
+    "iPhone10,4": "iPhone 8",
+    "iPhone10,2": "iPhone 8 Plus",
+    "iPhone10,5": "iPhone 8 Plus",
+    "iPhone10,3": "iPhone X",
+    "iPhone10,6": "iPhone X"
+   }
+  },
+  {
+   "id": "iphone-a12",
+   "platform": "ios",
+   "latest": "18.7.13",
+   "models": {
+    "iPhone11,2": "iPhone XS",
+    "iPhone11,4": "iPhone XS Max",
+    "iPhone11,6": "iPhone XS Max",
+    "iPhone11,8": "iPhone XR"
+   }
+  },
+  {
+   "id": "iphone-a13",
+   "platform": "ios",
+   "latest": "27.3.1",
+   "models": {
+    "iPhone12,1": "iPhone 11",
+    "iPhone12,3": "iPhone 11 Pro",
+    "iPhone12,5": "iPhone 11 Pro Max",
+    "iPhone12,8": "iPhone SE (2nd generation)"
+   }
+  },
+  {
+   "id": "iphone-a14-a18",
+   "platform": "ios",
+   "latest": "27.3.1",
+   "models": {
+    "iPhone13,1": "iPhone 12 mini",
+    "iPhone13,2": "iPhone 12",
+    "iPhone13,3": "iPhone 12 Pro",
+    "iPhone13,4": "iPhone 12 Pro Max",
+    "iPhone14,2": "iPhone 13 Pro",
+    "iPhone14,3": "iPhone 13 Pro Max",
+    "iPhone14,4": "iPhone 13 mini",
+    "iPhone14,5": "iPhone 13",
+    "iPhone14,6": "iPhone SE (3rd generation)",
+    "iPhone14,7": "iPhone 14",
+    "iPhone14,8": "iPhone 14 Plus",
+    "iPhone15,2": "iPhone 14 Pro",
+    "iPhone15,3": "iPhone 14 Pro Max",
+    "iPhone15,4": "iPhone 15",
+    "iPhone15,5": "iPhone 15 Plus",
+    "iPhone16,1": "iPhone 15 Pro",
+    "iPhone16,2": "iPhone 15 Pro Max",
+    "iPhone17,1": "iPhone 16 Pro",
+    "iPhone17,2": "iPhone 16 Pro Max",
+    "iPhone17,3": "iPhone 16",
+    "iPhone17,4": "iPhone 16 Plus",
+    "iPhone17,5": "iPhone 16e"
+   }
+  },
+  {
+   "id": "iphone-17",
+   "platform": "ios",
+   "latest": "27.3.1",
+   "models": {
+    "iPhone18,1": "iPhone 17 Pro",
+    "iPhone18,2": "iPhone 17 Pro Max",
+    "iPhone18,3": "iPhone 17",
+    "iPhone18,4": "iPhone Air",
+    "iPhone18,5": "iPhone 17e"
+   }
+  },
+  {
+   "id": "iphone-18",
+   "platform": "ios",
+   "latest": "27.3.1",
+   "models": {
+    "iPhone19,2": "iPhone 18 Pro",
+    "iPhone19,3": "iPhone 18 Pro Max",
+    "iPhone19,7": "iPhone 18 Pro Max",
+    "iPhone19,4": "iPhone Duo"
+   }
+  },
+  {
+   "id": "pixel-old",
+   "platform": "android",
+   "latest": "2026-12-05",
+   "ended": true,
+   "models": {
+    "Pixel": "Pixel",
+    "Pixel XL": "Pixel XL",
+    "Pixel 2": "Pixel 2",
+    "Pixel 2 XL": "Pixel 2 XL",
+    "Pixel 3": "Pixel 3",
+    "Pixel 3 XL": "Pixel 3 XL",
+    "Pixel 3a": "Pixel 3a",
+    "Pixel 3a XL": "Pixel 3a XL",
+    "Pixel 4": "Pixel 4",
+    "Pixel 4 XL": "Pixel 4 XL",
+    "Pixel 4a": "Pixel 4a",
+    "Pixel 4a (5G)": "Pixel 4a (5G)",
+    "Pixel 5": "Pixel 5",
+    "Pixel 5a": "Pixel 5a"
+   }
+  },
+  {
+   "id": "pixel-6",
+   "platform": "android",
+   "latest": "2026-12-05",
+   "ended": true,
+   "models": {
+    "Pixel 6": "Pixel 6",
+    "Pixel 6 Pro": "Pixel 6 Pro"
+   }
+  },
+  {
+   "id": "pixel-6a-9",
+   "platform": "android",
+   "latest": "2026-12-05",
+   "models": {
+    "Pixel 6a": "Pixel 6a",
+    "Pixel 7": "Pixel 7",
+    "Pixel 7 Pro": "Pixel 7 Pro",
+    "Pixel 7a": "Pixel 7a",
+    "Pixel Fold": "Pixel Fold",
+    "Pixel Tablet": "Pixel Tablet",
+    "Pixel 8": "Pixel 8",
+    "Pixel 8 Pro": "Pixel 8 Pro",
+    "Pixel 8a": "Pixel 8a",
+    "Pixel 9": "Pixel 9",
+    "Pixel 9 Pro": "Pixel 9 Pro",
+    "Pixel 9 Pro XL": "Pixel 9 Pro XL",
+    "Pixel 9 Pro Fold": "Pixel 9 Pro Fold",
+    "Pixel 9a": "Pixel 9a"
+   }
+  },
+  {
+   "id": "pixel-10-11",
+   "platform": "android",
+   "latest": "2026-12-05",
+   "models": {
+    "Pixel 10": "Pixel 10",
+    "Pixel 10 Pro": "Pixel 10 Pro",
+    "Pixel 10 Pro XL": "Pixel 10 Pro XL",
+    "Pixel 10 Pro Fold": "Pixel 10 Pro Fold",
+    "Pixel 10a": "Pixel 10a",
+    "Pixel 11": "Pixel 11",
+    "Pixel 11 Pro": "Pixel 11 Pro",
+    "Pixel 11 Pro XL": "Pixel 11 Pro XL",
+    "Pixel 11 Pro Fold": "Pixel 11 Pro Fold"
+   }
+  },
+  {
+   "id": "samsung",
+   "platform": "android",
+   "latest": "2026-09-01",
+   "maker": "samsung"
+  },
+  {
+   "id": "android-other",
+   "platform": "android",
+   "latest": "2026-09-01",
+   "maker": "*"
+  }
+ ],
+ "findings": [
+  {
+   "id": "no-passcode",
+   "groups": [
+    "iphone-a11",
+    "iphone-a12",
+    "iphone-a13",
+    "iphone-a14-a18",
+    "iphone-17",
+    "iphone-18",
+    "pixel-old",
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11",
+    "samsung",
+    "android-other"
+   ],
+   "off": 2,
+   "locked": 2,
+   "title": "There is no passcode",
+   "text": "Without a passcode, anyone holding the phone can open it.",
+   "strength": "confirmed",
+   "sources": [
+    "apple-passcodes"
+   ],
+   "when": {
+    "passcode": [
+     "none"
+    ]
+   }
+  },
+  {
+   "id": "short-passcode",
+   "groups": [
+    "iphone-a11",
+    "iphone-a12",
+    "iphone-a13",
+    "iphone-a14-a18",
+    "iphone-17",
+    "iphone-18",
+    "pixel-old",
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11",
+    "samsung",
+    "android-other"
+   ],
+   "off": 1,
+   "locked": 1,
+   "title": "A 4-digit code or pattern is quick to guess",
+   "text": "If a tool gets past the wait between wrong guesses, trying all 10,000 codes on an iPhone would take about 13 minutes. That time is our own sum, from Apple's figure of 80 milliseconds for each guess.",
+   "strength": "reasoned",
+   "sources": [
+    "apple-passcodes"
+   ],
+   "when": {
+    "passcode": [
+     "digits4"
+    ]
+   }
+  },
+  {
+   "id": "a11-chip",
+   "groups": [
+    "iphone-a11"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "The chip has a flaw no update can fix",
+   "text": "A flaw called checkm8 is burned into the chips of the iPhone 4S up to the iPhone X. Anyone with the phone and a cable can use it, and it has been public since 2019.",
+   "strength": "confirmed",
+   "sources": [
+    "usbliter8"
+   ],
+   "replace": true
+  },
+  {
+   "id": "a11-guess",
+   "groups": [
+    "iphone-a11"
+   ],
+   "off": 2,
+   "locked": 2,
+   "title": "Short codes can probably be guessed",
+   "text": "Leaked 2024 documents say Cellebrite could guess codes on the newer iPhone XR and 11. We assume the older iPhone 8 and X are no harder.",
+   "strength": "reasoned",
+   "sources": [
+    "matrix-2024"
+   ],
+   "when": {
+    "passcode": [
+     "digits4",
+     "digits6"
+    ]
+   }
+  },
+  {
+   "id": "a12-a13-chip",
+   "groups": [
+    "iphone-a12",
+    "iphone-a13"
+   ],
+   "off": 1,
+   "locked": 1,
+   "title": "The chip has a flaw no update can fix",
+   "text": "In June 2026, researchers published a flaw called usbliter8 in the chips of the iPhone XS, XR and 11 family. It doesn't open the part that guards your passcode by itself, but it makes attacking that part easier.",
+   "strength": "confirmed",
+   "sources": [
+    "usbliter8"
+   ],
+   "replace": true
+  },
+  {
+   "id": "guess-2024",
+   "groups": [
+    "iphone-a12",
+    "iphone-a13"
+   ],
+   "off": 2,
+   "locked": 2,
+   "title": "Codes could be guessed on this iOS version",
+   "text": "Leaked documents from April 2024 say Cellebrite could unlock the iPhone XR and 11 by guessing the code, up to iOS 17.3.1.",
+   "strength": "leaked",
+   "sources": [
+    "matrix-2024"
+   ],
+   "when": {
+    "osBelow": "17.4",
+    "passcode": [
+     "digits4",
+     "digits6",
+     "longDigits"
+    ]
+   }
+  },
+  {
+   "id": "flyer",
+   "groups": [
+    "iphone-a13",
+    "iphone-a14-a18"
+   ],
+   "off": 0,
+   "locked": 2,
+   "title": "A tool claims to open this phone when locked",
+   "text": "A leaked Cellebrite flyer claims access to locked iPhone 11 to 16 models on iOS 26 to 26.4. We assume older versions are no safer. Cellebrite hasn't confirmed the flyer.",
+   "strength": "leaked",
+   "sources": [
+    "flyer",
+    "flyer-pg"
+   ],
+   "when": {
+    "osBelow": "26.5"
+   }
+  },
+  {
+   "id": "flyer-newer",
+   "groups": [
+    "iphone-a13",
+    "iphone-a14-a18"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "A tool may still open this phone when locked",
+   "text": "A leaked Cellebrite flyer claims access to locked iPhone 11 to 16 models on iOS \"26.4+\". A researcher thinks iOS 26.5 stopped it, but nobody outside knows for sure.",
+   "strength": "leaked",
+   "sources": [
+    "flyer",
+    "flyer-pg"
+   ],
+   "when": {
+    "osFrom": "26.5"
+   }
+  },
+  {
+   "id": "ios-outdated",
+   "groups": [
+    "iphone-a12",
+    "iphone-a13",
+    "iphone-a14-a18",
+    "iphone-17",
+    "iphone-18"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "Security updates are missing",
+   "text": "Break-in tools depend on bugs, and Apple's newest update for this iPhone fixes known ones.",
+   "strength": "confirmed",
+   "sources": [
+    "apple-updates"
+   ],
+   "when": {
+    "outdated": true
+   }
+  },
+  {
+   "id": "iphone-17-missing",
+   "groups": [
+    "iphone-17",
+    "iphone-18"
+   ],
+   "off": 0,
+   "locked": 0,
+   "title": "Not named in the leaked documents we know of",
+   "text": "The leaked flyer stops at the iPhone 16. The iPhone 17 and newer have extra memory protection that may be the reason, but that's a theory.",
+   "strength": "leaked",
+   "sources": [
+    "flyer",
+    "apple-mie"
+   ]
+  },
+  {
+   "id": "iphone-18-demo",
+   "groups": [
+    "iphone-17",
+    "iphone-18"
+   ],
+   "off": 0,
+   "locked": 0,
+   "title": "Researchers took over a new iPhone on stage",
+   "text": "In October 2026 a team showed full control of an iPhone 18 Pro on iOS 27.0.1. They unlocked it with its passcode, so it doesn't show a way past the lock. The bugs aren't public yet.",
+   "strength": "confirmed",
+   "sources": [
+    "hexacon"
+   ]
+  },
+  {
+   "id": "lockdown-case",
+   "groups": [
+    "iphone-a11",
+    "iphone-a12",
+    "iphone-a13",
+    "iphone-a14-a18",
+    "iphone-17",
+    "iphone-18"
+   ],
+   "off": 0,
+   "locked": 0,
+   "title": "Lockdown Mode has stopped a real attempt",
+   "text": "US court papers show the FBI couldn't get data from a reporter's iPhone that had Lockdown Mode on. We don't know if it stops every tool.",
+   "strength": "confirmed",
+   "sources": [
+    "lockdown-fbi"
+   ]
+  },
+  {
+   "id": "ios-cable",
+   "groups": [
+    "iphone-a11",
+    "iphone-a12",
+    "iphone-a13",
+    "iphone-a14-a18",
+    "iphone-17",
+    "iphone-18"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "Accessories can connect while the phone is locked",
+   "text": "Most break-in tools plug into the charging port. This setting lets them talk to a locked phone.",
+   "strength": "confirmed",
+   "sources": [
+    "apple-accessories"
+   ],
+   "when": {
+    "cable": [
+     "always"
+    ]
+   }
+  },
+  {
+   "id": "gos-charts",
+   "groups": [
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11"
+   ],
+   "off": 0,
+   "locked": 0,
+   "title": "Leaked charts show no way in",
+   "text": "Leaked Cellebrite charts say GrapheneOS phones with updates from after 2022 can't be opened, whether they're locked or switched off.",
+   "strength": "leaked",
+   "sources": [
+    "pixel-leak",
+    "android-2025"
+   ],
+   "when": {
+    "system": [
+     "grapheneos"
+    ]
+   }
+  },
+  {
+   "id": "gos-new-model",
+   "groups": [
+    "pixel-10-11"
+   ],
+   "off": 0,
+   "locked": 0,
+   "title": "The charts stop at the Pixel 9",
+   "text": "This phone is newer than the leaked charts. We assume it's at least as strong as the Pixel 9.",
+   "strength": "reasoned",
+   "sources": [
+    "pixel-leak"
+   ],
+   "when": {
+    "system": [
+     "grapheneos"
+    ]
+   }
+  },
+  {
+   "id": "gos-ended",
+   "groups": [
+    "pixel-6"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "This phone no longer gets full updates",
+   "text": "Google stopped updating the Pixel 6 and 6 Pro in October 2026. GrapheneOS still sends some fixes, but says they can't be complete.",
+   "strength": "confirmed",
+   "sources": [
+    "gos-faq",
+    "pixel-updates"
+   ],
+   "when": {
+    "system": [
+     "grapheneos"
+    ]
+   },
+   "replace": true
+  },
+  {
+   "id": "gos-outdated",
+   "groups": [
+    "pixel-6a-9",
+    "pixel-10-11"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "Security updates are missing",
+   "text": "GrapheneOS did well in the leaked charts because it was up to date. This phone isn't on the December 2026 update.",
+   "strength": "reasoned",
+   "sources": [
+    "pixel-leak",
+    "pixel-bulletin"
+   ],
+   "when": {
+    "system": [
+     "grapheneos"
+    ],
+    "outdated": true
+   }
+  },
+  {
+   "id": "gos-cable",
+   "groups": [
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "The USB-C port works while the phone is locked",
+   "text": "GrapheneOS normally limits the port to charging when locked. That protection has been turned off here.",
+   "strength": "confirmed",
+   "sources": [
+    "gos-features"
+   ],
+   "when": {
+    "system": [
+     "grapheneos"
+    ],
+    "cable": [
+     "always"
+    ]
+   }
+  },
+  {
+   "id": "pixel-old",
+   "groups": [
+    "pixel-old"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "This phone no longer gets updates",
+   "text": "Google has stopped updating the Pixel 5a and older, so known holes stay open.",
+   "strength": "confirmed",
+   "sources": [
+    "pixel-updates",
+    "android-2025"
+   ],
+   "replace": true
+  },
+  {
+   "id": "pixel-6-ended",
+   "groups": [
+    "pixel-6"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "This phone no longer gets updates",
+   "text": "Google stopped updating the Pixel 6 and 6 Pro in October 2026, so new holes stay open.",
+   "strength": "confirmed",
+   "sources": [
+    "pixel-updates"
+   ],
+   "when": {
+    "system": [
+     "stock",
+     "unknown",
+     "other"
+    ]
+   },
+   "replace": true
+  },
+  {
+   "id": "pixel-leak-off",
+   "groups": [
+    "pixel-6",
+    "pixel-6a-9"
+   ],
+   "off": 1,
+   "locked": 1,
+   "title": "Some data can be copied even when it's off",
+   "text": "Leaked Cellebrite charts say some data can be read from the Pixel 6 to 9 before the first unlock. They also say the tool can't guess the code, so your protected data should stay locked.",
+   "strength": "leaked",
+   "sources": [
+    "pixel-leak",
+    "android-2025"
+   ],
+   "when": {
+    "system": [
+     "stock",
+     "unknown",
+     "other"
+    ]
+   }
+  },
+  {
+   "id": "pixel-leak-locked",
+   "groups": [
+    "pixel-6",
+    "pixel-6a-9"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "Tools claim to open this phone when locked",
+   "text": "Leaked Cellebrite charts from 2025 say the Pixel 6 to 9 can be opened when locked, if they run normal Android.",
+   "strength": "leaked",
+   "sources": [
+    "pixel-leak",
+    "android-2025"
+   ],
+   "when": {
+    "system": [
+     "stock",
+     "unknown",
+     "other"
+    ],
+    "shield": false
+   }
+  },
+  {
+   "id": "pixel-outdated",
+   "groups": [
+    "pixel-6a-9"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "Security updates are missing",
+   "text": "Break-in tools depend on bugs, and this phone doesn't have the December 2026 fixes.",
+   "strength": "confirmed",
+   "sources": [
+    "pixel-bulletin"
+   ],
+   "when": {
+    "system": [
+     "stock",
+     "unknown",
+     "other"
+    ],
+    "outdated": true
+   }
+  },
+  {
+   "id": "pixel-new",
+   "groups": [
+    "pixel-10-11"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "Older Pixels can be opened when locked",
+   "text": "We found no public report about this model. Leaked charts say every Pixel from the 6 to the 9 could be opened when locked, so we assume this one may be too.",
+   "strength": "reasoned",
+   "sources": [
+    "pixel-leak"
+   ],
+   "when": {
+    "system": [
+     "stock",
+     "unknown",
+     "other"
+    ]
+   }
+  },
+  {
+   "id": "pixel-new-outdated",
+   "groups": [
+    "pixel-10-11"
+   ],
+   "off": 0,
+   "locked": 2,
+   "title": "Security updates are missing",
+   "text": "Break-in tools depend on bugs, and this phone doesn't have the December 2026 fixes.",
+   "strength": "reasoned",
+   "sources": [
+    "pixel-bulletin"
+   ],
+   "when": {
+    "system": [
+     "stock",
+     "unknown",
+     "other"
+    ],
+    "outdated": true
+   }
+  },
+  {
+   "id": "samsung",
+   "groups": [
+    "samsung"
+   ],
+   "off": 1,
+   "locked": 1,
+   "title": "Samsung phones are harder, but not closed",
+   "text": "A study of leaked 2025 documents puts Samsung and Pixel ahead of other Android phones. We don't have results for each Samsung model yet, so this rating is general.",
+   "strength": "reasoned",
+   "sources": [
+    "android-2025"
+   ]
+  },
+  {
+   "id": "samsung-outdated",
+   "groups": [
+    "samsung"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "Security updates are missing",
+   "text": "This phone hasn't had a security update since before September 2026. Tools have used old Android bugs to open locked phones, including an activist's phone in Serbia.",
+   "strength": "confirmed",
+   "sources": [
+    "android-tech"
+   ],
+   "when": {
+    "outdated": true
+   }
+  },
+  {
+   "id": "samsung-guess",
+   "groups": [
+    "samsung"
+   ],
+   "off": 2,
+   "locked": 2,
+   "title": "Short codes may be guessed",
+   "text": "This phone doesn't report a separate security chip to slow down guessing.",
+   "strength": "reasoned",
+   "sources": [
+    "android-tech"
+   ],
+   "when": {
+    "secureChip": false,
+    "passcode": [
+     "digits4",
+     "digits6"
+    ]
+   }
+  },
+  {
+   "id": "other-android",
+   "groups": [
+    "android-other"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "Most phones like this can be opened",
+   "text": "A study of leaked 2025 documents found that almost every Android phone that isn't a Pixel or Samsung is listed as unlockable. We don't have results for this exact model.",
+   "strength": "leaked",
+   "sources": [
+    "android-2025"
+   ]
+  },
+  {
+   "id": "other-guess",
+   "groups": [
+    "android-other"
+   ],
+   "off": 2,
+   "locked": 2,
+   "title": "Number codes may be guessed",
+   "text": "This phone doesn't report a separate security chip to slow down guessing. Without one, a code made only of numbers may not hold.",
+   "strength": "reasoned",
+   "sources": [
+    "android-2025",
+    "android-tech"
+   ],
+   "when": {
+    "secureChip": false,
+    "passcode": [
+     "digits4",
+     "digits6",
+     "longDigits"
+    ]
+   }
+  },
+  {
+   "id": "mediatek",
+   "groups": [
+    "samsung",
+    "android-other"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "The chip may have a flaw no update can fix",
+   "text": "Several MediaTek chips have a public flaw that can't be repaired. Prybar can't tell if this exact chip is one of them.",
+   "strength": "confirmed",
+   "sources": [
+    "android-tech"
+   ],
+   "when": {
+    "chipMaker": [
+     "mediatek",
+     "mtk"
+    ],
+    "secureChip": false
+   },
+   "replace": true
+  },
+  {
+   "id": "unlocked",
+   "groups": [
+    "pixel-old",
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11",
+    "samsung",
+    "android-other"
+   ],
+   "off": 1,
+   "locked": 2,
+   "title": "The phone's startup lock is open",
+   "text": "The bootloader is unlocked, so someone holding the phone can change its system.",
+   "strength": "confirmed",
+   "sources": [
+    "android-tech"
+   ],
+   "when": {
+    "system": [
+     "unlocked"
+    ]
+   }
+  },
+  {
+   "id": "other-system",
+   "groups": [
+    "pixel-old",
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11",
+    "samsung",
+    "android-other"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "Prybar doesn't recognise this system",
+   "text": "The phone runs a system that isn't from its maker or from GrapheneOS. It may be fine, but we can't vouch for it.",
+   "strength": "reasoned",
+   "sources": [
+    "gos-attestation"
+   ],
+   "when": {
+    "system": [
+     "other"
+    ]
+   }
+  },
+  {
+   "id": "usb-debugging",
+   "groups": [
+    "pixel-old",
+    "pixel-6",
+    "pixel-6a-9",
+    "pixel-10-11",
+    "samsung",
+    "android-other"
+   ],
+   "off": 0,
+   "locked": 1,
+   "title": "USB debugging is on",
+   "text": "This developer setting opens the phone up to any computer you've trusted.",
+   "strength": "confirmed",
+   "sources": [
+    "android-adb"
+   ],
+   "when": {
+    "usbDebugging": true
+   }
+  }
+ ],
+ "sources": {
+  "apple-passcodes": {
+   "title": "Passcodes and passwords, Apple",
+   "url": "https://support.apple.com/en-gb/guide/security/sec20230a10d/web"
+  },
+  "apple-updates": {
+   "title": "Apple security releases",
+   "url": "https://support.apple.com/en-us/100100",
+   "date": "2026-12-21"
+  },
+  "apple-mie": {
+   "title": "Memory Integrity Enforcement, Apple",
+   "url": "https://security.apple.com/blog/memory-integrity-enforcement/",
+   "date": "2025-09-09"
+  },
+  "apple-accessories": {
+   "title": "Allow accessories to connect, Apple",
+   "url": "https://support.apple.com/en-us/111806",
+   "date": "2025-10-23"
+  },
+  "usbliter8": {
+   "title": "A12 and A13 chips facing new unpatchable exploit, MacRumors",
+   "url": "https://www.macrumors.com/2026/06/18/a12-and-a13-chips-facing-exploit/",
+   "date": "2026-06-18"
+  },
+  "matrix-2024": {
+   "title": "Leaked Cellebrite documents, MacRumors",
+   "url": "https://www.macrumors.com/2024/07/18/cellebrite-unable-to-unlock-iphones-on-ios-17-4/",
+   "date": "2024-07-18"
+  },
+  "flyer": {
+   "title": "Cellebrite's Advanced Unlocks, Andrea Fortuna",
+   "url": "https://andreafortuna.org/2026/10/21/cellebrite-advanced-unlocks/",
+   "date": "2026-10-21"
+  },
+  "flyer-pg": {
+   "title": "Leaked Cellebrite document, Privacy Guides",
+   "url": "https://www.privacyguides.org/news/2026/10/19/leaked-document-suggests-cellebrite-can-wirelessly-exploit-iphones/",
+   "date": "2026-10-19"
+  },
+  "hexacon": {
+   "title": "iPhone 18 Pro jailbreak on stage, Decrypt",
+   "url": "https://decrypt.co/381177/hackers-jailbreak-iphone-18-pro-survives-reboot",
+   "date": "2026-10-16"
+  },
+  "lockdown-fbi": {
+   "title": "Lockdown Mode blocks the FBI, Freedom of the Press Foundation",
+   "url": "https://freedom.press/digisec/blog/in-raid-on-journalist-apples-lockdown-mode-blocks-fbi/",
+   "date": "2026-02-18"
+  },
+  "pixel-leak": {
+   "title": "Leaked Cellebrite briefing on Pixels, CyberSecureFox",
+   "url": "https://cybersecurefox.com/en/leaked-cellebrite-briefing-grapheneos-pixel-forensic-resistance/",
+   "date": "2025-11-03"
+  },
+  "android-2025": {
+   "title": "Cellebrite's Android support, Osservatorio Nessuno",
+   "url": "https://osservatorionessuno.org/blog/2025/03/a-deep-dive-into-cellebrite-android-support-as-of-february-2025/",
+   "date": "2025-03-16"
+  },
+  "android-tech": {
+   "title": "How phone unlocking tools work, Osservatorio Nessuno",
+   "url": "https://osservatorionessuno.org/blog/2026/05/demystifying-phone-unlocking-tools-a-technical-overview/",
+   "date": "2026-05-07"
+  },
+  "pixel-updates": {
+   "title": "How long Pixels get updates, Google",
+   "url": "https://support.google.com/pixelphone/answer/4457705"
+  },
+  "pixel-bulletin": {
+   "title": "Pixel update bulletin, December 2026, Google",
+   "url": "https://source.android.com/docs/security/bulletin/pixel/2026/2026-12-01"
+  },
+  "gos-faq": {
+   "title": "GrapheneOS supported devices",
+   "url": "https://grapheneos.org/faq#supported-devices"
+  },
+  "gos-features": {
+   "title": "GrapheneOS features",
+   "url": "https://grapheneos.org/features"
+  },
+  "gos-attestation": {
+   "title": "Recognising GrapheneOS, GrapheneOS",
+   "url": "https://grapheneos.org/articles/attestation-compatibility-guide"
+  },
+  "android-adb": {
+   "title": "USB debugging, Android",
+   "url": "https://developer.android.com/studio/debug/dev-options"
+  }
+ }
+}
