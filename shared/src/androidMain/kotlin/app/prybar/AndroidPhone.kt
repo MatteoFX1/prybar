@@ -35,6 +35,8 @@ class AndroidPhone(context: Context) : Phone {
         )
     }
 
+    override val calm get() = Settings.Global.getFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
     private fun advancedProtection(): Boolean? = if (Build.VERSION.SDK_INT < 36) null else runCatching {
         app.getSystemService(AdvancedProtectionManager::class.java)?.isAdvancedProtectionEnabled
     }.getOrNull()

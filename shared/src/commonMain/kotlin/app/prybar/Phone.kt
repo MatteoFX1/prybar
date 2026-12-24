@@ -10,6 +10,9 @@ interface Phone {
     /** Downloads the public list. Sends nothing about the phone. Throws if it fails. */
     suspend fun download(url: String): String
 
+    /** The phone is set to reduce motion, so nothing should move. */
+    val calm: Boolean
+
     /** The last downloaded list. It's the only thing Prybar ever saves. */
     fun savedList(): String?
     fun saveList(text: String)

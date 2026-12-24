@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.*
 import platform.LocalAuthentication.LAContext
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
 import platform.WebKit.WKWebViewConfiguration
@@ -60,6 +61,8 @@ class IosPhone : Phone {
         task.resume()
         session.finishTasksAndInvalidate()
     }
+
+    override val calm get() = UIAccessibilityIsReduceMotionEnabled()
 
     private val listPath: String by lazy {
         val folder = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
