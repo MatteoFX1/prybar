@@ -33,18 +33,19 @@ class Rater(private val list: RiskList) {
         else (f.patch ?: "") < g.latest
     }
 
-    private fun matches(finding: Finding, g: Group, f: Facts): Boolean {
+    /** With [maybe], something not asked yet counts as a match. */
+    private fun matches(finding: Finding, g: Group, f: Facts, maybe: Boolean = false): Boolean {
         val c = finding.conditions
         return g.id in finding.groups &&
             (c.osBelow == null || compareVersions(f.os, c.osBelow) < 0) &&
             (c.osFrom == null || compareVersions(f.os, c.osFrom) >= 0) &&
             (c.outdated == null || c.outdated == (isOutdated(f) || g.ended)) &&
-            (c.passcode == null || f.passcode in c.passcode) &&
+            (c.passcode == null || f.passcode in c.passcode || maybe && f.passcode == null) &&
             (c.shield == null || c.shield == (f.shield == true)) &&
             (c.secureChip == null || c.secureChip == (f.secureChip == true)) &&
             (c.system == null || f.system in c.system) &&
             (c.usbDebugging == null || c.usbDebugging == (f.usbDebugging == true)) &&
-            (c.cable == null || f.cable in c.cable) &&
+            (c.cable == null || f.cable in c.cable || maybe && f.cable == null) &&
             (c.chipMaker == null || c.chipMaker.any { it.equals(f.chipMaker, ignoreCase = true) })
     }
 
@@ -52,6 +53,9 @@ class Rater(private val list: RiskList) {
         val g = groupOf(f) ?: return emptyList()
         return list.findings.filter { matches(it, g, f) }.sortedByDescending { it.off + it.locked }
     }
+
+    /** Every report that applies, or could once the questions are answered. */
+    fun possible(f: Facts): List<Finding> = groupOf(f)?.let { g -> list.findings.filter { matches(it, g, f, maybe = true) } } ?: emptyList()
 
     private fun levels(found: List<Finding>): Pair<Int, Int> {
         val off = found.maxOfOrNull { it.off } ?: 0

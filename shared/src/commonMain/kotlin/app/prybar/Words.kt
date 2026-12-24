@@ -178,3 +178,25 @@ fun niceDate(iso: String): String {
     val p = iso.split("-").mapNotNull { it.toIntOrNull() }
     return if (p.size == 3 && p[1] in 1..12) "${p[2]} ${MONTHS[p[1] - 1]} ${p[0]}" else iso
 }
+
+/** The one line you see after an update. */
+fun lineFor(c: Changes): String = when {
+    c.ratingChanged -> "Updated. Your rating has changed."
+    c.yours.isEmpty() && c.gone.isEmpty() -> if (c.latest != null) "Updated. There's newer software for your phone." else "Updated. Nothing new affects your ${c.name}."
+    c.yours.size == 1 -> "Updated. 1 report about your ${c.name} is new."
+    c.yours.isEmpty() -> "Updated. The list says less about your ${c.name} than before."
+    else -> "Updated. ${c.yours.size} reports about your ${c.name} are new."
+}
+
+fun rowsFor(c: Changes): List<Pair<String, String>> = buildList {
+    add("Your ${c.name}" to when (c.yours.size) { 0 -> "Nothing new"; 1 -> "1 new report"; else -> "${c.yours.size} new reports" })
+    val before = c.before
+    val after = c.after
+    if (before != null && after != null) {
+        fun move(a: Rating, b: Rating) = if (a == b) "Same, ${b.word}" else "${a.word}, now ${b.word}"
+        add("Switched off" to move(before.off, after.off))
+        add("Locked" to move(before.locked, after.locked))
+    }
+    c.latest?.let { add("Newest software" to if (it.count { ch -> ch == '-' } == 2) "Update from ${niceDate(it)}" else "iOS $it") }
+    add("Other phones" to when (c.others.size) { 0 -> "Nothing new"; 1 -> "1 new report"; else -> "${c.others.size} new reports" })
+}

@@ -25,12 +25,10 @@ fun prybarScreen(): UIViewController {
 }
 
 class IosPhone : Phone {
+    override val basics = Facts(Platform.IOS, modelCode(), "Apple", UIDevice.currentDevice.systemVersion)
+
     override suspend fun read(grapheneosKeys: List<String>): Facts = withContext(Dispatchers.Main) {
-        Facts(
-            platform = Platform.IOS,
-            model = modelCode(),
-            maker = "Apple",
-            os = UIDevice.currentDevice.systemVersion,
+        basics.copy(
             secureChip = true,
             // iOS 27 has an official call for this, but it stops the app unless Apple grants a special permission.
             // A web view's default settings follow the phone's Lockdown Mode, and need no permission.

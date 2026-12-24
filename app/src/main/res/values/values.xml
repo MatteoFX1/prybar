@@ -5,4 +5,6 @@
     <style name="Prybar" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/page</item>
     </style>
+    <string name="widget_name">Switch it off</string>
+    <string name="widget_does">Opens the steps to switch this phone off</string>
 </resources>

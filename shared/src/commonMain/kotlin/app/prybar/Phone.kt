@@ -4,6 +4,12 @@ import app.prybar.core.Facts
 
 /** The only things Prybar needs from the phone itself. */
 interface Phone {
+    /** The platform, model, maker and software. Known at once, without asking anything. */
+    val basics: Facts
+
+    /** Android only: asks the phone to put Prybar's switch-off button on the Home Screen. Null where that isn't possible. */
+    val addWidget: (() -> Unit)? get() = null
+
     /** Reads the model, software and settings. [grapheneosKeys] are the public fingerprints used to recognise GrapheneOS. */
     suspend fun read(grapheneosKeys: List<String>): Facts
 

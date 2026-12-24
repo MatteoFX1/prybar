@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,10 +57,16 @@ private sealed interface Screen {
     data object Rated : Screen
     data class HowTo(val fix: Fix) : Screen
     data object Checked : Screen
+    data object Travel : Screen
+    data class Pack(val trip: Trip) : Screen
+    data object Off : Screen
+    data object Clock : Screen
+    data object Panic : Screen
+    data object Changed : Screen
 }
 
 @Composable
-fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
+fun App(phone: Phone, switchOff: Int = 0) = PrybarLook(remember { phone.calm }) {
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<RiskList?>(null) }
     var updating by remember { mutableStateOf(false) }
@@ -79,6 +86,9 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
     // The phone's details and the answers live here, in memory, and are gone when the app closes.
     var read by remember { mutableStateOf<Facts?>(null) }
     var answers by remember { mutableStateOf<Facts?>(null) }
+    // What the last update changed, and what you've ticked off. Also gone when the app closes.
+    var changes by remember { mutableStateOf<Changes?>(null) }
+    val ticks = remember { mutableStateSetOf<String>() }
 
     LaunchedEffect(Unit) {
         val builtIn = Lists.parse(Res.readBytes("files/known-risks.json").decodeToString())
@@ -91,6 +101,13 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
 
     fun back() { if (path.size > 1) { goingBack = true; path.removeAt(path.lastIndex) } }
     fun open(screen: Screen) { goingBack = false; path.add(screen) }
+    // The Home Screen button on Android goes straight to the switch-off steps.
+    LaunchedEffect(switchOff) {
+        if (switchOff > 0 && path.last() != Screen.Off) {
+            while (path.size > 1) path.removeAt(path.lastIndex)
+            open(Screen.Off)
+        }
+    }
     fun check() {
         while (path.size > 1) path.removeAt(path.lastIndex)
         read = null
@@ -111,6 +128,7 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
         if (updating) return
         updating = true
         updateNote = null
+        changes = null
         scope.launch {
             updateNote = try {
                 val text = phone.download(LIST_URL)
@@ -120,14 +138,12 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
                     fresh.date <= risks.date -> "You already have the newest list."
                     else -> {
                         phone.saveList(text)
-                        val before = answers?.let { rater.rate(it, old) }
-                        val after = answers?.let { Rater(fresh).rate(it) }
+                        // The last question sets this, so a half-finished check doesn't count.
+                        val done = answers?.takeIf { it.switchesOff != null }
+                        val found = compare(risks, fresh, done ?: phone.read(fresh.grapheneosKeys), done != null)
                         list = fresh
-                        when {
-                            before == null || path.last() != Screen.Rated -> "Updated to the list from ${niceDate(fresh.date)}."
-                            before.off == after?.off && before.locked == after.locked -> "Updated. Your rating is the same."
-                            else -> "Updated. Your rating has changed."
-                        }
+                        changes = found
+                        lineFor(found)
                     }
                 }
             } catch (e: CancellationException) {
@@ -152,7 +168,12 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
             button()
         }
         Box(Modifier.fillMaxWidth().animateContentSize().semantics { liveRegion = LiveRegionMode.Polite }) {
-            updateNote?.let { Say(it, Modifier.padding(top = 4.dp, bottom = 6.dp), 15.sp, 550) }
+            updateNote?.let {
+                Column {
+                    Say(it, Modifier.padding(top = 4.dp, bottom = 6.dp), 15.sp, 550)
+                    if (changes != null) QuietButton("See what changed") { open(Screen.Changed) }
+                }
+            }
         }
     }
 
@@ -170,6 +191,12 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
                 Modifier.onGloballyPositioned { if (showing) stage.wordsAt = it.positionInRoot().y + stage.scroll() }.padding(bottom = 12.dp), if (narrow) 37.sp else 40.sp,
             )
             Dim("Nothing leaves this phone. No account, no\u00A0tracking.", size = 17.sp)
+            val more = listOf("Travel" to Screen.Travel, "Passcode clock" to Screen.Clock, "Panic button" to Screen.Panic)
+            if (LocalDensity.current.fontScale < 1.3f) Row(Modifier.padding(top = 18.dp).height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
+                more.forEach { (label, to) -> SmallCell(label, Modifier.weight(1f).fillMaxHeight()) { open(to) } }
+            } else Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(8.dp)) {
+                more.forEach { (label, to) -> SmallCell(label, Modifier.fillMaxWidth()) { open(to) } }
+            }
         }
 
         Screen.Read -> {
@@ -291,12 +318,14 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
         }
 
         is Screen.HowTo -> {
-            val help = remember { helpFor(screen.fix, answers!!) }
-            val again = help.button == "Done, check again"
-            Page(::back, Foot(help.button, true) { if (path.last() == screen) { if (again) check() else back() } }, window = window, showing = showing) {
+            val help = remember { helpFor(screen.fix, answers ?: phone.basics) }
+            val again = help.button == "Done, check again" && answers != null
+            val clock = remember { screen.fix == Fix.LONGER_PASSCODE && Screen.Clock !in path }
+            Page(::back, Foot(if (answers == null) "Done" else help.button, true) { if (path.last() == screen) { if (again) check() else back() } }, window = window, showing = showing) {
                 Title(help.title, Modifier.padding(bottom = 10.dp), 37.sp)
                 Say(help.why, Modifier.padding(bottom = 18.dp), color = Soft)
                 Steps(help.steps, 120)
+                if (clock) Box(Modifier.arrive(3, 120).padding(top = 12.dp)) { LinkCell("See how long codes last") { open(Screen.Clock) } }
                 help.cost?.let {
                     Say("Good to know", Modifier.arrive(4, 120).padding(top = 16.dp, bottom = 2.dp), 15.sp, 650)
                     Dim(it, Modifier.arrive(4, 120))
@@ -311,17 +340,94 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
                 Title("Why this rating", Modifier.padding(top = 6.dp, bottom = 8.dp))
                 Dim("Links open in your browser.", Modifier.padding(bottom = 4.dp))
                 rater.rate(facts, old).findings.forEachIndexed { i, finding ->
-                    Plate(Modifier.arrive(i, 120).padding(top = 14.dp)) {
-                        Column(Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 14.dp)) {
-                            Say(finding.title, weight = 650)
-                            Say(finding.text, Modifier.padding(top = 4.dp), 16.sp)
-                            Dim(finding.strength.words, Modifier.padding(top = 8.dp))
-                        }
-                        finding.sources.mapNotNull { risks.sources[it] }.forEach { source ->
-                            Line()
-                            LinkRow(source.title + (source.date?.let { ", ${niceDate(it).replace(' ', '\u00A0')}" } ?: "")) { runCatching { browser.openUri(source.url) } }
+                    Report(finding, risks, browser, Modifier.arrive(i, 120).padding(top = 14.dp))
+                }
+            }
+        }
+
+        Screen.Travel -> Page(::back, Foot("Switch it off now", true) { if (path.last() == screen) open(Screen.Off) }, window = window, showing = showing) {
+            Title("Handing your phone over?", Modifier.padding(bottom = 8.dp))
+            Dim("Pick what's coming up for a short checklist. In a hurry? Go straight to the button.", Modifier.padding(bottom = 18.dp), 17.sp)
+            Trip.entries.forEachIndexed { i, trip -> Box(Modifier.arrive(i, 120)) { LinkCell(trip.label) { open(Screen.Pack(trip)) } } }
+        }
+
+        is Screen.Pack -> Page(::back, Foot("Switch it off now", true) { if (path.last() == screen) open(Screen.Off) }, window = window, showing = showing) {
+            Title(screen.trip.title, Modifier.padding(top = 6.dp, bottom = 16.dp))
+            Plate {
+                todosFor(screen.trip, phone.basics).forEachIndexed { i, todo ->
+                    if (i > 0) Line(18.dp)
+                    val key = "${screen.trip} ${todo.text}"
+                    Tick(todo.text, todo.why, key in ticks) { if (!ticks.remove(key)) ticks.add(key); lock.tick() }
+                }
+            }
+            Dim("Prybar doesn't save this. Your ticks are gone when you close the app.", Modifier.padding(top = 14.dp))
+        }
+
+        Screen.Off -> Page(::back, Foot("Got it", true) { if (path.last() == screen) back() }, window = window, showing = showing) {
+            Title("Switch it off now", Modifier.padding(bottom = 6.dp))
+            Dim("Off is stronger than locked.", Modifier.padding(bottom = 16.dp), 17.sp)
+            Steps(offSteps(phone.basics), 60)
+        }
+
+        Screen.Clock -> {
+            val fromFix = remember { path.any { it is Screen.HowTo } }
+            Page(::back, Foot(if (fromFix) "Back" else "Use a longer passcode", true) {
+                if (path.last() == screen) { if (fromFix) back() else open(Screen.HowTo(Fix.LONGER_PASSCODE)) }
+            }, top = { Dim("Passcode clock", Modifier.weight(1f).wrapContentWidth(Alignment.CenterHorizontally), 16.sp) }, window = window, showing = showing) {
+                PasscodeClock(phone.basics.platform == Platform.IOS, showing)
+            }
+        }
+
+        Screen.Panic -> {
+            val panic = remember { panicFor(phone.basics) }
+            val links = LocalUriHandler.current
+            val iphone = phone.basics.platform == Platform.IOS
+            val add = phone.addWidget
+            val foot = when {
+                iphone -> Foot("Open Shortcuts", true) { runCatching { links.openUri(MAKE_SHORTCUT) } }
+                add != null -> Foot("Add to Home Screen", true, add)
+                else -> Foot("Got it", true) { if (path.last() == screen) back() }
+            }
+            Page(::back, foot, window = window, showing = showing) {
+                Title("Panic button", Modifier.padding(bottom = 8.dp), 37.sp)
+                Dim("A restart puts your phone back in its stronger state, until you unlock it.", size = 17.sp)
+                Heading(panic.now)
+                Steps(panic.nowSteps, 120)
+                panic.nowNote?.let { Dim(it, Modifier.padding(top = 10.dp)) }
+                Heading(panic.setUp)
+                Steps(panic.setUpSteps, 200)
+                if (iphone) Box(Modifier.padding(top = 14.dp)) { LinkCell("Try it") { runCatching { links.openUri(RUN_SHORTCUT) } } }
+                if (add != null) {
+                    Heading("On your Home Screen")
+                    Dim("The button below adds a Prybar button that opens the switch-off steps at once.")
+                }
+                Dim(panic.note, Modifier.padding(top = if (iphone) 4.dp else 14.dp))
+                if (iphone) {
+                    Heading("Even quicker to reach")
+                    Plate {
+                        PANIC_PLACES.forEachIndexed { i, (place, where) ->
+                            if (i > 0) Line()
+                            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) { Say(place, weight = 650); Dim(where, Modifier.padding(top = 1.dp)) }
                         }
                     }
+                }
+                Dim(FIVE_PRESSES, Modifier.padding(top = 14.dp, bottom = 12.dp))
+            }
+        }
+
+        Screen.Changed -> {
+            val c = remember { changes!! }
+            Page(::back, Foot("Done", true) { if (path.last() == screen) back() }, window = window, showing = showing) {
+                val browser = LocalUriHandler.current
+                Title("What changed", Modifier.padding(top = 6.dp, bottom = 8.dp))
+                Dim("From the list of ${niceDate(c.from)} to ${niceDate(c.to)}.", Modifier.padding(bottom = 8.dp))
+                rowsFor(c).forEachIndexed { i, (name, value) -> Column(Modifier.arrive(i, 80)) { Fact(name, value); Line(0.dp) } }
+                if (c.before == null) Dim("Check this phone to see if your rating is different.", Modifier.padding(top = 14.dp))
+                if (c.yours.isNotEmpty()) Heading("About your phone")
+                c.yours.forEachIndexed { i, finding -> Report(finding, risks, browser, Modifier.arrive(i, 200).padding(bottom = 14.dp)) }
+                if (c.gone.isNotEmpty()) {
+                    Heading("No longer on the list")
+                    c.gone.forEach { Dim(it.title, Modifier.padding(bottom = 6.dp), 17.sp) }
                 }
             }
         }
@@ -342,12 +448,16 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
             val lower = if (density.fontScale < 1.3f) 0 else 40
             fun poseOf(y: Int, side: Int, from: Int, to: Int, push: Boolean = false) = (if (path.last() == Screen.Rated) fit else fit * less).let { Pose(y * it, side * it, from * it, to * it, push) }
             val pose = when (screen) {
-                Screen.Home -> if (density.fontScale >= 1.3f) Pose((bar + words) / 2, ((words - bar) * 1.15f).coerceIn(90f, 400f), words * .64f, words * .97f) else Pose(words * .535f, minOf(words * .92f, maxWidth.value * 1.27f, 640f), words * .64f, words * .94f)
+                Screen.Home -> if (density.fontScale >= 1.3f) Pose((bar + words) / 2, ((words - bar) * 1.15f).coerceIn(90f, 400f), words * .64f, words * .97f) else Pose(words * .55f, minOf(words * .88f, maxWidth.value * 1.27f, 640f), words * .64f, words * .94f)
                 Screen.Read -> poseOf(222, 372, 256, 417)
                 is Screen.Ask -> poseOf(-22, 470, 36, 198)
                 Screen.Rated -> poseOf(254 + lower, 378, 290 + lower, 426 + lower)
                 is Screen.HowTo -> poseOf(150, 760, 119, 307, push = true)
-                Screen.Checked -> null
+                Screen.Travel -> poseOf(150, 560, 190, 330)
+                Screen.Off -> poseOf(222, 372, 256, 417)
+                Screen.Clock -> poseOf(236, 366, 266, 402)
+                Screen.Panic -> poseOf(150, 760, 119, 307, push = true)
+                Screen.Checked, is Screen.Pack, Screen.Changed -> null
             }
             fun windowOf(screen: Screen): Dp {
                 val start = when (screen) {
@@ -356,7 +466,11 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
                     is Screen.Ask -> 212
                     Screen.Rated -> 400 + lower
                     is Screen.HowTo -> 302
-                    Screen.Checked -> 0
+                    Screen.Travel -> 330
+                    Screen.Off -> 380
+                    Screen.Clock -> 384
+                    Screen.Panic -> 302
+                    Screen.Checked, is Screen.Pack, Screen.Changed -> 0
                 }
                 return (start * (if (screen == Screen.Rated) fit else fit * less) - bar).coerceAtLeast(0f).dp
             }
@@ -371,8 +485,12 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
                     Screen.Read -> { lock.show(); lock.shut(); if (read == null) lock.lampOn() }
                     is Screen.Ask -> { lock.show(); lock.lampOff(false); lock.openTo(0f, 1f, 400f) }
                     Screen.Rated -> { lock.warm(1f); lock.lampOff(false) }
-                    is Screen.HowTo -> { lock.warm(.8f); rating?.let { lock.show(it.locked); lock.openTo(it.locked.openness, .9f, 60f) } }
-                    Screen.Checked -> lock.hide()
+                    is Screen.HowTo -> { lock.warm(.8f); rating.let { lock.show(it?.locked); lock.openTo(it?.locked?.openness ?: .6f, .9f, 60f) } }
+                    Screen.Travel -> { lock.show(); lock.warm(.8f); lock.lampOff(false); lock.openTo(.6f, .9f, 60f) }
+                    Screen.Off -> { lock.show(); lock.lampOff(false); lock.shut() }
+                    Screen.Clock -> lock.lampOff(false)
+                    Screen.Panic -> { lock.show(); lock.warm(.8f); lock.lampOff(false); lock.openTo(.6f, .9f, 60f) }
+                    Screen.Checked, is Screen.Pack, Screen.Changed -> lock.hide()
                 }
             }
             LaunchedEffect(read != null) { if (read != null) lock.lampOff(true) }
@@ -380,12 +498,13 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
             LaunchedEffect(lamp, film.ready) { if (film.ready) film.loadLamp(lamp && !calm) }
             val rests = when (screen) {
                 Screen.Home -> setOf(17, 18, 19, 20)
-                Screen.Rated, is Screen.HowTo -> listOfNotNull(rating?.off, rating?.locked).map { (it.openness * 40).roundToInt() }.toSet()
+                Screen.Rated, is Screen.HowTo -> listOfNotNull(rating?.off, rating?.locked).map { (it.openness * 40).roundToInt() }.toSet().ifEmpty { setOf(24) }
+                Screen.Travel, Screen.Panic -> setOf(24)
                 else -> setOf(0)
             }
             LaunchedEffect(rests, film.ready) { if (film.ready) film.sharpen(rests) }
 
-            Backdrop(film, stage, shaded = screen is Screen.Ask || screen is Screen.HowTo)
+            Backdrop(film, stage, shaded = screen is Screen.Ask || screen is Screen.HowTo || screen == Screen.Panic)
 
             AnimatedContent(
                 screen,
@@ -408,7 +527,22 @@ fun App(phone: Phone) = PrybarLook(remember { phone.calm }) {
                 Box(Modifier.fillMaxSize().padding(top = bar.dp).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); skip() } })
             }
             FootButton(stage)
+            Lights(remember { lightsFor(phone.basics) }, screen == Screen.Off)
         }
+    }
+}
+
+/** One public report, with its sources. */
+@Composable
+private fun Report(finding: Finding, risks: RiskList, browser: UriHandler, modifier: Modifier) = Plate(modifier) {
+    Column(Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 14.dp)) {
+        Say(finding.title, weight = 650)
+        Say(finding.text, Modifier.padding(top = 4.dp), 16.sp)
+        Dim(finding.strength.words, Modifier.padding(top = 8.dp))
+    }
+    finding.sources.mapNotNull { risks.sources[it] }.forEach { source ->
+        Line()
+        LinkRow(source.title + (source.date?.let { ", ${niceDate(it).replace(' ', '\u00A0')}" } ?: "")) { runCatching { browser.openUri(source.url) } }
     }
 }
 

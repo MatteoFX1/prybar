@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -299,6 +300,40 @@ fun LinkCell(text: String, onClick: () -> Unit) {
     ) {
         Say(text, Modifier.weight(1f), weight = 550)
         Arrow(Ink.copy(alpha = .55f), 9.dp, 15.dp)
+    }
+}
+
+/** A small button for the first screen, three in a row. */
+@Composable
+fun SmallCell(text: String, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier.press(source).plate(18.dp, Tile).clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+        Alignment.Center,
+    ) { Say(text, size = 15.sp, weight = 650, align = TextAlign.Center) }
+}
+
+/** Something to tick off. */
+@Composable
+fun Tick(text: String, why: String, done: Boolean, onClick: () -> Unit) {
+    val lit by animateFloatAsState(if (done) 1f else 0f, tween(if (LocalCalm.current) 0 else 180))
+    Row(
+        Modifier.fillMaxWidth().toggleable(done, role = Role.Checkbox) { onClick() }.padding(horizontal = 18.dp, vertical = 13.dp),
+        Arrangement.spacedBy(14.dp),
+    ) {
+        Canvas(Modifier.padding(top = 1.dp).size(24.dp)) {
+            val line = 1.6.dp.toPx()
+            drawCircle(Color(0xFF6B7177), size.width / 2 - line / 2, style = Stroke(line), alpha = 1 - lit)
+            drawCircle(Ink, size.width / 2, alpha = lit)
+            drawPath(
+                Path().apply { moveTo(size.width * .29f, size.height * .52f); lineTo(size.width * .44f, size.height * .67f); lineTo(size.width * .72f, size.height * .35f) },
+                Page, lit, Stroke(2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Say(text, weight = 650, color = lerp(Ink, Soft, lit))
+            Dim(why, Modifier.padding(top = 1.dp))
+        }
     }
 }
 

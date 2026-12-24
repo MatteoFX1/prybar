@@ -162,6 +162,8 @@ class Lock(private val scope: CoroutineScope, private val calm: Boolean, private
     }
     fun lampOff(slowly: Boolean) { lampJob?.cancel(); lit.go(0f, 1f, if (slowly) 14f else 200f) }
 
+    fun tick() = touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
+
     /** The lamp flicks round the lock when you pick an answer. */
     fun glint() {
         touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
