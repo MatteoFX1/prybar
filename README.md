@@ -7,11 +7,18 @@ A free app for iPhone and Android that shows how well your phone would resist be
 3. It gives two ratings: one for the phone switched off, one for it locked.
 4. It shows what to fix, how, and the public source behind every rating.
 
+It also has:
+
+- **Travel:** short checklists for a border, a protest or a repair shop, and the steps to switch your phone off fast.
+- **Passcode clock:** how long every code of a given length would take to try. It never asks for your code.
+- **Panic button:** the quickest way to restart your phone. No normal app can restart a phone itself, so Prybar shows you how to set it up.
+- **What changed:** after "Update list", whether anything new is about your phone.
+
 Prybar has no break-in code, no servers, no accounts and no tracking. Your details and answers stay in memory and are gone when you close the app. It only goes online when you press "Update list", and sends nothing about your phone.
 
 **What it can't promise:** companies that break into phones keep their best tools secret. The best rating is "No publicly known way in", with a date.
 
-![Four Prybar screens: the start, a question, a rating and a fix](docs/first-look.png)
+![Four Prybar screens: the start, a rating, the steps to switch the phone off, and the passcode clock](docs/first-look.png)
 
 This is an early test version. It has only been tried on simulated phones so far.
 
