@@ -124,14 +124,14 @@ fun Lights(lights: List<Light>?, on: Boolean) {
 }
 
 /** The panic button's words. Prybar can't restart a phone itself: no normal app can. */
-class Panic(val now: String, val nowSteps: List<String>, val nowNote: String?, val setUp: String, val setUpSteps: List<String>, val note: String)
+class Panic(val now: String, val nowSteps: List<String>, val nowNote: String?, val setUp: String, val setUpSteps: List<String>, val note: String, val spots: List<Spot?> = emptyList())
 
 /** The name the iPhone shortcut must have, so "Try it" can find it. */
 const val PANIC = "Panic"
 /** Other ways to start the shortcut, from Apple's own guides. */
 val PANIC_PLACES = listOf(
-    "Action button" to "In Settings, Action Button, Shortcut.",
-    "Double tap on the back" to "In Settings, Accessibility, Touch, Back Tap.",
+    "Action button" to "Open Settings, then Action Button. Swipe to Shortcut, tap Choose a Shortcut and pick $PANIC.",
+    "Double tap on the back" to "Open Settings, then Accessibility, Touch, Back Tap, Double Tap. Pick $PANIC.",
 )
 const val MAKE_SHORTCUT = "shortcuts://create-shortcut"
 const val RUN_SHORTCUT = "shortcuts://run-shortcut?name=$PANIC"
@@ -147,10 +147,15 @@ fun panicFor(f: Facts): Panic = when {
         "It takes 10 seconds or more, so ignore the power off slider. Let go of the volume buttons first, because holding them too can call emergency services.",
         "Or set up one button",
         listOf(
-            "Tap Open Shortcuts below", "Search for Shut Down and add it", "Tap the blue Shut Down, and pick Restart",
-            "Tap the name at the top, then Rename, and call it $PANIC", "Tap the name again, then Add to Home Screen",
+            "Tap Open Shortcuts below.",
+            "Tap the button with lines at the top right. If it isn't there, go to step 3.",
+            "Tap Search Actions at the bottom. Type shut down, then tap Shut Down in the list.",
+            "Tap the blue Shut Down, then tap Restart in the menu.",
+            "Tap New Shortcut at the top, then Rename. Type $PANIC, then tap the tick on the keyboard.",
+            "Tap the i button at the bottom, then Add to Home Screen. Tap Add at the top right.",
         ),
         "It's one press, then Restart to confirm. A locked iPhone may ask you to unlock it first. If you can't, use the three buttons above.",
+        listOf(null, Spot.LINES, Spot.SEARCH, Spot.BLUE, Spot.NAME, Spot.INFO),
     )
     f.madeBy("samsung") -> Panic(
         "Works now, no setup",

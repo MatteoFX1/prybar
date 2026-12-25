@@ -385,7 +385,7 @@ fun Progress(number: Int, count: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Steps(steps: List<String>, wait: Int = 0) = Plate {
+fun Steps(steps: List<String>, wait: Int = 0, spots: List<Spot?> = emptyList()) = Plate {
     steps.forEachIndexed { i, step ->
         if (i > 0) Line()
         Row(
@@ -393,7 +393,10 @@ fun Steps(steps: List<String>, wait: Int = 0) = Plate {
             Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
         ) {
             Box(Modifier.defaultMinSize(28.dp, 28.dp).clip(CircleShape).drawBehind { drawRect(Color(0x14FFFFFF)) }, Alignment.Center) { Say("${i + 1}", size = 14.sp, weight = 650) }
-            Say(step, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Say(step)
+                spots.getOrNull(i)?.let { SpotPicture(it, Modifier.padding(top = 12.dp)) }
+            }
         }
     }
 }

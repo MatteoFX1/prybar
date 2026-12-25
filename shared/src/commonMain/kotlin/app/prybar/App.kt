@@ -395,7 +395,7 @@ fun App(phone: Phone, switchOff: Int = 0) = PrybarLook(remember { phone.calm }) 
                 Steps(panic.nowSteps, 120)
                 panic.nowNote?.let { Dim(it, Modifier.padding(top = 10.dp)) }
                 Heading(panic.setUp)
-                Steps(panic.setUpSteps, 200)
+                Steps(panic.setUpSteps, 200, panic.spots)
                 if (iphone) Box(Modifier.padding(top = 14.dp)) { LinkCell("Try it") { runCatching { links.openUri(RUN_SHORTCUT) } } }
                 if (add != null) {
                     Heading("On your Home Screen")
